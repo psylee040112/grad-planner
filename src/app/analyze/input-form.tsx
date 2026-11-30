@@ -33,7 +33,7 @@ function Field({ id, label, hint, error, children }: { id: string; label: string
   );
 }
 
-export function InputForm({ onValid }: { onValid: (v: AnalyzeInput) => void }) {
+export function InputForm({ initial, busy, onValid }: { initial?: AnalyzeInput | null; busy?: string | null; onValid: (v: AnalyzeInput) => void }) {
   // 프리렌더(서버)에서는 null, 브라우저에서만 올해 연도를 읽는다 (cacheComponents: 렌더 중 new Date() 금지).
   const currentYear = useSyncExternalStore(noopSubscribe, getYear, () => null);
   const years = useMemo(
@@ -41,7 +41,7 @@ export function InputForm({ onValid }: { onValid: (v: AnalyzeInput) => void }) {
     [currentYear],
   );
 
-  const [v, setV] = useState<AnalyzeInput>({
+  const [v, setV] = useState<AnalyzeInput>(initial ?? {
     school: "",
     major: "",
     admissionYear: "",
@@ -162,8 +162,8 @@ export function InputForm({ onValid }: { onValid: (v: AnalyzeInput) => void }) {
         </CardContent>
       </Card>
 
-      <Button type="submit" size="lg" className="self-start">
-        분석 시작
+      <Button type="submit" size="lg" className="self-start" disabled={!!busy}>
+        {busy ?? "분석 시작"}
       </Button>
     </form>
   );

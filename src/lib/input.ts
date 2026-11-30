@@ -30,7 +30,8 @@ export function validateFile(file: File | null, label: "성적표" | "졸업요�
   return undefined;
 }
 
-export function validateAnalyzeInput(v: AnalyzeInput, currentYear: number): FieldErrors {
+/** 기본 정보 5개 검증 (서버 API도 같은 함수를 쓴다) */
+export function validateBasic(v: BasicInput, currentYear: number): FieldErrors {
   const e: FieldErrors = {};
   const school = v.school.trim();
   const major = v.major.trim();
@@ -47,7 +48,11 @@ export function validateAnalyzeInput(v: AnalyzeInput, currentYear: number): Fiel
   const max = Number(v.maxCreditsPerSemester);
   if (!isInt(v.maxCreditsPerSemester) || max < LIMITS.maxCreditsMin || max > LIMITS.maxCreditsMax)
     e.maxCreditsPerSemester = "9~24 사이의 정수로 입력해 주세요.";
+  return e;
+}
 
+export function validateAnalyzeInput(v: AnalyzeInput, currentYear: number): FieldErrors {
+  const e: FieldErrors = validateBasic(v, currentYear);
   const t = validateFile(v.transcript, "성적표");
   if (t) e.transcript = t;
 

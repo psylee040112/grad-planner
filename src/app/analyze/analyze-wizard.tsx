@@ -1,41 +1,78 @@
 "use client";
 
 import { useState } from "react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
 import { Disclaimer } from "@/components/disclaimer";
+import type { TranscriptResponse } from "@/app/api/transcript/route";
+import type { AnalyzeInput } from "@/lib/input";
 import { StepIndicator } from "./step-indicator";
 import { InputForm } from "./input-form";
-import type { AnalyzeInput } from "@/lib/input";
+import { CoursesStep } from "./courses-step";
+import { ApiCallError, postApi } from "./api-client";
 
-// 4-1: ① 입력 화면만 동작. ②~④는 4-2~4-4에서 서버 API와 함께 붙인다.
+type Stage = "input" | "courses";
+
 export function AnalyzeWizard() {
-  const [submitted, setSubmitted] = useState<AnalyzeInput | null>(null);
+  const [stage, setStage] = useState<Stage>("input");
+  const [input, setInput] = useState<AnalyzeInput | null>(null);
+  const [transcript, setTranscript] = useState<TranscriptResponse | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<{ message: string; retry: () => void } | null>(null);
 
+  async function extract(v: AnalyzeInput) {
+    setInput(v);
+    setError(null);
+    setBusy("성적표를 읽는 중… (최대 1분)");
+    const fd = new FormData();
+    fd.set("school", v.school);
+    fd.set("major", v.major);
+    fd.set("admissionYear", v.admissionYear);
+    fd.set("remainingSemesters", v.remainingSemesters);
+    fd.set("maxCreditsPerSemester", v.maxCreditsPerSemester);
+    fd.set("statsConsent", String(v.statsConsent));
+    fd.set("transcript", v.transcript!);
+    try {
+      const res = await postApi<TranscriptResponse>("/api/transcript", fd);
+      setTranscript(res);
+      setStage("courses");
+    } catch (e) {
+      const message = e instanceof ApiCallError ? e.message : "처리 중 문제가 생겼습니다.";
+      setError({ message, retry: () => extract(v) });
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  function restart() {
+    setStage("input");
+    setTranscript(null);
+    setError(null);
+  }
+
+  const step = stage === "input" ? 1 : 2;
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-3">
         <h1 className="text-2xl font-bold">분석하기</h1>
-        <StepIndicator current={1} />
+        <StepIndicator current={step} />
       </div>
       <Disclaimer />
-      {submitted ? (
-        <div className="flex flex-col gap-3 rounded-lg border p-4">
-          <p className="font-medium">✅ 입력 확인 완료</p>
-          <p className="text-sm text-muted-foreground">
-            {submitted.school} · {submitted.major} · {submitted.admissionYear}학번 · 남은 {submitted.remainingSemesters}학기 ·
-            학기당 최대 {submitted.maxCreditsPerSemester}학점 · 성적표 {submitted.transcript?.name} · 졸업요건{" "}
-            {submitted.requirementsMode === "file" ? submitted.requirementsFile?.name : `텍스트 ${submitted.requirementsText.trim().length}자`} ·
-            통계 동의 {submitted.statsConsent ? "예" : "아니오"}
-          </p>
-          <p className="text-sm text-muted-foreground">
-            AI 분석 연결은 준비 중입니다. 파일은 아직 어디에도 전송되지 않았습니다.
-          </p>
-          <button type="button" className="self-start text-sm underline" onClick={() => setSubmitted(null)}>
-            입력 다시 하기
-          </button>
-        </div>
-      ) : (
-        <InputForm onValid={setSubmitted} />
+
+      {error && (
+        <Alert variant="destructive">
+          <AlertDescription className="flex flex-col gap-2">
+            <span>{error.message}</span>
+            <span className="text-xs">자동으로 다시 시도하지 않습니다.</span>
+            <Button size="sm" variant="outline" className="self-start" onClick={error.retry} disabled={!!busy}>
+              다시 시도
+            </Button>
+          </AlertDescription>
+        </Alert>
       )}
+
+      {stage === "input" && <InputForm initial={input} busy={busy} onValid={extract} />}
+      {stage === "courses" && transcript && <CoursesStep data={transcript} onRestart={restart} />}
     </div>
   );
 }

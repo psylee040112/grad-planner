@@ -23,3 +23,30 @@ export async function pingAirtable(): Promise<{ ok: boolean; detail: string }> {
     return { ok: false, detail: e instanceof Error ? e.name : "unknown" };
   }
 }
+
+export type AirtableFields = Record<string, string | number | boolean | null>;
+
+/** 새 행 생성 → Airtable 레코드 ID 반환. typecast 끔: 선택지에 없는 값이면 저장 실패(오타 조기 발견) */
+export async function createRecord(fields: AirtableFields): Promise<string> {
+  const res = await airtableFetch("", { method: "POST", body: JSON.stringify({ fields, typecast: false }) });
+  const body = await res.json().catch(() => null);
+  if (!res.ok) throw new Error(`Airtable 저장 실패 HTTP ${res.status}: ${JSON.stringify(body?.error ?? "").slice(0, 200)}`);
+  return body.id as string;
+}
+
+export async function updateRecord(id: string, fields: AirtableFields): Promise<void> {
+  if (!/^rec[A-Za-z0-9]{14}$/.test(id)) throw new Error("잘못된 레코드 ID");
+  const res = await airtableFetch(`/${id}`, { method: "PATCH", body: JSON.stringify({ fields, typecast: false }) });
+  if (!res.ok) {
+    const body = await res.json().catch(() => null);
+    throw new Error(`Airtable 수정 실패 HTTP ${res.status}: ${JSON.stringify(body?.error ?? "").slice(0, 200)}`);
+  }
+}
+
+export async function getRecord(id: string): Promise<AirtableFields> {
+  if (!/^rec[A-Za-z0-9]{14}$/.test(id)) throw new Error("잘못된 레코드 ID");
+  const res = await airtableFetch(`/${id}`);
+  const body = await res.json().catch(() => null);
+  if (!res.ok) throw new Error(`Airtable 조회 실패 HTTP ${res.status}`);
+  return body.fields as AirtableFields;
+}

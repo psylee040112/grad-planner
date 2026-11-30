@@ -1,0 +1,41 @@
+// 데이터 형식 — 원본: docs/요건데이터형식.md
+import type { Area } from "./constants";
+export type { Area };
+
+export const GRADES = ["A+", "A0", "A-", "B+", "B0", "B-", "C+", "C0", "C-", "D+", "D0", "D-", "F", "P", "NP", "U", ""] as const;
+export type Grade = (typeof GRADES)[number];
+
+export interface Course { name: string; credits: number; raw_category: string; area: Area; grade: Grade; term: string }
+export interface CoursesResult { courses: Course[]; printed_gpa: number | null; gpa_scale: 4.5 | 4.3 | 4.0 | null; printed_total_credits: number | null }
+
+export type CourseStatus = "반영" | "제외(재수강 이전)" | "제외(F)" | "제외(NP)" | "평점 제외(P)" | "제외(판독 불가)";
+export interface EvaluatedCourse extends Course { status: CourseStatus }
+
+export interface TranscriptSummary {
+  courses: EvaluatedCourse[];
+  earnedCredits: number;
+  gpa: number | null;
+  gpaScale: 4.5 | 4.3 | 4.0;
+  gpaSource: "printed" | "computed";
+  warnings: string[];
+}
+
+export interface AreaRequirement { area: Area; required_credits: number; required_courses: string[]; evidence: string }
+export interface Requirements { total_credits: number | null; total_evidence: string; areas: AreaRequirement[]; notes: string }
+
+export interface AreaDiagnosis { area: Area; required: number; earned: number; shortfall: number; missing_courses: string[]; met: boolean }
+export interface Diagnosis {
+  areas: AreaDiagnosis[];
+  total: { required: number | null; earned: number; shortfall: number; met: boolean };
+  free_shortfall: number;
+  all_met: boolean;
+  warnings: string[];
+}
+
+export interface PlanItem { area: Area; credits: number; suggested_courses: string[] }
+export interface PlanSemester { index: number; items: PlanItem[]; total_credits: number; note: string }
+export interface Plan { semesters: PlanSemester[]; summary: string }
+
+/** API 오류 응답 공통 형식 */
+export type ApiErrorCode = "invalid_input" | "busy" | "format" | "no_courses" | "no_requirements" | "server";
+export interface ApiError { error: ApiErrorCode; message: string; fields?: Record<string, string> }
