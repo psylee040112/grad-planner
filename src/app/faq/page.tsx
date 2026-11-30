@@ -1,0 +1,32 @@
+import type { Metadata } from "next";
+
+export const metadata: Metadata = { title: "자주 묻는 질문 · AI 졸업 설계 도우미" };
+
+const FAQ = [
+  ["진단 결과를 믿고 수강 신청해도 되나요?", "참고용입니다. AI가 성적표나 안내 자료를 잘못 읽을 수 있고, 학교마다 영역 인정·이월 규정이 다릅니다. 최종 판정은 학사 시스템과 학과 사무실에서 확인하세요."],
+  ["어느 학교·학과에서나 쓸 수 있나요?", "네. 학과 졸업요건 안내 자료를 AI가 요건 데이터로 바꾸므로 따로 등록할 필요가 없습니다. 현재는 부산대학교 심리학과 2023학번 교육과정으로 정확도를 검증하고 있습니다."],
+  ["재수강한 과목은 어떻게 계산하나요?", "같은 과목이 여러 번 있으면 학점은 한 번만 세고 마지막 성적을 씁니다. F·NP는 이수 학점에서 빠집니다. 재수강 가능 횟수나 성적 상한은 학교 규정을 따르므로 서비스에서 검사하지 않습니다."],
+  ["복수전공·부전공도 반영되나요?", "현재는 주전공 기준의 5개 영역(전공필수·전공선택·교양필수·교양선택·일반선택)만 진단합니다. 그 밖의 조건은 ③단계의 노란 메모로 보여 드립니다."],
+  ["내 성적표가 저장되나요?", "원본 파일은 저장하지 않습니다. 이수 과목 목록과 진단 결과만 이름·학번 없이 저장됩니다."],
+  ["통계에 내 정보가 보이나요?", "동의한 경우에만 익명으로 포함되고, 5건 미만인 학교·학과는 공개하지 않습니다. 개별 기록은 화면에 나타나지 않습니다."],
+] as const;
+
+export default function FaqPage() {
+  return (
+    <div className="flex flex-col gap-6">
+      <h1 className="text-2xl font-bold">자주 묻는 질문</h1>
+      <div className="flex flex-col divide-y rounded-lg border">
+        {FAQ.map(([q, a]) => (
+          <details key={q} className="group px-4 py-3">
+            <summary className="cursor-pointer list-none font-medium">
+              <span className="mr-2 text-muted-foreground group-open:hidden">＋</span>
+              <span className="mr-2 hidden text-muted-foreground group-open:inline">－</span>
+              Q. {q}
+            </summary>
+            <p className="mt-2 pl-6 text-sm text-muted-foreground">A. {a}</p>
+          </details>
+        ))}
+      </div>
+    </div>
+  );
+}
