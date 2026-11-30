@@ -80,7 +80,7 @@ if (!table.fields.some((f) => f.name === CREATED_AT.name)) {
   try {
     await api("POST", `/tables/${table.id}/fields`, CREATED_AT);
     console.log("  + CreatedAt");
-  } catch (e) {
+  } catch {
     console.log("⚠️  CreatedAt은 API로 만들 수 없습니다 → Airtable 화면에서 직접 추가: 필드 이름 'CreatedAt', 형식 'Created time'");
   }
 }
