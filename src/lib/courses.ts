@@ -4,15 +4,24 @@ import type { Course, CourseStatus, CoursesResult, EvaluatedCourse, TranscriptSu
 const POINTS_45: Record<string, number> = {
   "A+": 4.5, A0: 4.0, "A-": 3.7, "B+": 3.5, B0: 3.0, "B-": 2.7, "C+": 2.5, C0: 2.0, "C-": 1.7, "D+": 1.5, D0: 1.0, "D-": 0.7, F: 0,
 };
-const ROMAN: Record<string, string> = { Ⅰ: "1", Ⅱ: "2", Ⅲ: "3", Ⅳ: "4", Ⅴ: "5" };
+const ROMAN: Record<string, string> = { Ⅰ: "1", Ⅱ: "2", Ⅲ: "3", Ⅳ: "4", Ⅴ: "5", I: "1", II: "2", III: "3", IV: "4", V: "5" };
 const TERM_ORDER: Record<string, number> = { "1": 1, 여름: 2, "2": 3, 겨울: 4 };
 
-/** 재수강 묶음용 과목명 정규화: 전각→반각, 로마숫자→숫자, 분반·영문 괄호 제거, 공백 제거. "(테니스)" 같은 한글 괄호는 유지 */
+/**
+ * 재수강 묶음용 과목명 정규화. 서로 다른 과목이 합쳐지지 않는 것이 가장 중요하다.
+ * - 로마숫자 Ⅰ·(I)·(II) → 숫자: "심리학(I)"과 "심리학(II)"는 다른 과목으로 남는다
+ * - 강의 언어 표시 [E]·[C] 등 제거
+ * - 두 자리 이상 숫자 괄호(분반, 예: (01))와 영문 설명 괄호 제거
+ * - "(테니스)" 같은 한글 괄호는 유지
+ */
 export function normalizeCourseName(name: string): string {
   return name
     .replace(/[ⅠⅡⅢⅣⅤ]/g, (c) => ROMAN[c]) // NFKC보다 먼저: NFKC는 Ⅱ를 "II"로 바꾼다
     .normalize("NFKC")
-    .replace(/\(([0-9A-Za-z\s\-.]*)\)/g, "")
+    .replace(/\[[A-Z]\]/g, "")
+    .replace(/\(\s*(III|II|IV|I|V)\s*\)/g, (_, r: string) => ROMAN[r])
+    .replace(/\(\s*\d{2,}\s*\)/g, "")
+    .replace(/\(\s*[A-Za-z][A-Za-z\s\-.]+\)/g, "")
     .replace(/\s+/g, "")
     .toLowerCase();
 }
