@@ -22,7 +22,11 @@ export function DiagnosisView({ d, notes, track }: { d: Diagnosis; notes?: strin
         <CardTitle>남은 졸업요건 진단</CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
-        {d.all_met ? (
+        {!d.all_met && d.total.shortfall === 0 && d.areas.every((a) => a.met) && d.gpa && !d.gpa.met ? (
+          <p className="rounded-md bg-destructive/10 px-3 py-2 font-medium text-destructive">
+            학점 요건은 모두 채웠지만 평점이 졸업 최저 평점({d.gpa.min.toFixed(1)})에 못 미칩니다.
+          </p>
+        ) : d.all_met ? (
           <p className="rounded-md bg-emerald-50 px-3 py-2 font-medium text-emerald-900 dark:bg-emerald-950 dark:text-emerald-100">
             입력한 요건 기준으로 모든 졸업요건을 충족했습니다.
           </p>
@@ -114,6 +118,16 @@ export function DiagnosisView({ d, notes, track }: { d: Diagnosis; notes?: strin
           </table>
         </div>
 
+        {d.gpa && (
+          <p className="flex flex-wrap items-center gap-2 text-sm">
+            <span className="font-medium">졸업 최저 평점</span>
+            <span className="tabular-nums">
+              {d.gpa.value?.toFixed(2) ?? "?"} / 최저 {d.gpa.min.toFixed(1)}
+            </span>
+            {d.gpa.met ? <Badge className="bg-emerald-600 text-white">충족</Badge> : <Badge variant="destructive">미달</Badge>}
+          </p>
+        )}
+
         {missing.length > 0 && (
           <div className="text-sm">
             <p className="font-medium">아직 듣지 않은 필수 과목</p>
@@ -135,6 +149,12 @@ export function DiagnosisView({ d, notes, track }: { d: Diagnosis; notes?: strin
           <p className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-100">
             <b>이 진단에 반영되지 않은 조건:</b> {notes}
             {d.free_shortfall > 0 && /\d+\s*학점|\(\d+\)/.test(notes) && " 위 '영역 무관' 학점에 이 조건이 들어 있을 수 있으니, ③단계에서 전공 이수 방법을 고르거나 해당 영역의 필요 학점을 직접 늘려 주세요."}
+          </p>
+        )}
+        {d.areas.some((a) => a.area === "교양선택") && (
+          <p className="rounded-md border px-3 py-2 text-xs text-muted-foreground">
+            ℹ️ 교양선택은 학교에 따라 <b>영역별 분포 조건</b>(예: 부산대 2021~2025 교육과정 — 효원브릿지를 뺀 7개 영역 중 5개 영역 이상에서 각 1과목)이 있습니다.
+            성적표에는 영역이 표시되지 않아 이 조건은 자동으로 확인하지 않으니, 학생지원시스템의 졸업사정(교양 영역별 이수 현황)에서 확인하세요.
           </p>
         )}
         {d.warnings.map((w) => (

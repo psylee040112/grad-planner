@@ -59,7 +59,7 @@ export async function POST(req: Request) {
     return fail(400, { error: "invalid_input", message: "선택한 전공 이수 방법을 찾지 못했습니다." });
   }
   const confirmed = applyTrack(edited, selectedTrack);
-  const diagnosis = diagnose(evaluated.courses, confirmed);
+  const diagnosis = diagnose(evaluated.courses, confirmed, evaluated.gpa);
   // 수정 여부는 택일 요건을 더하기 전 값으로 비교한다(고르는 것은 수정이 아님)
   const reqEdited = requirementsEdited(JSON.parse(String(rec.AiRequirementsJson)), edited);
 

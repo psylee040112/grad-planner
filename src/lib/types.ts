@@ -29,6 +29,8 @@ export interface Track { name: string; credits: number; area: Area }
 export interface Requirements {
   total_credits: number | null; total_evidence: string; areas: AreaRequirement[]; notes: string;
   tracks?: Track[];
+  /** 졸업 최저 평점평균 (예: 2.0). 없으면 null */
+  min_gpa?: number | null;
   /** 사용자가 ③에서 고른 택일 요건 이름 (확정본에만) */
   selected_track?: string | null;
 }
@@ -45,6 +47,8 @@ export interface Diagnosis {
   free_shortfall: number;
   all_met: boolean;
   warnings: string[];
+  /** 졸업 최저 평점 확인 (요건에 min_gpa가 있을 때만) */
+  gpa?: { value: number | null; min: number; met: boolean };
 }
 
 export interface PlanItem { area: Area; credits: number; suggested_courses: string[] }

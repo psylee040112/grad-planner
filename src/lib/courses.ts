@@ -51,7 +51,8 @@ export function evaluateCourses(result: CoursesResult): TranscriptSummary {
       if (a === null || b === null || b >= a) best = i;
     }
     latest.add(best);
-    if (idx.length > 3) warnings.push(`'${courses[idx[0]].name}'이(가) ${idx.length}회 나옵니다. 성적표를 확인해 주세요.`);
+    // 최초 수강 + 재이수 3회(예: 부산대 학칙 제60조)까지는 정상으로 본다
+    if (idx.length > 4) warnings.push(`'${courses[idx[0]].name}'이(가) ${idx.length}회 나옵니다. 성적표를 확인해 주세요.`);
   }
 
   const evaluated: EvaluatedCourse[] = courses.map((c, i) => ({ ...c, status: statusOf(c, latest.has(i)) }));

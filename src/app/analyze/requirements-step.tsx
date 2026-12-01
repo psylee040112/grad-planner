@@ -23,6 +23,7 @@ let nextKey = 1;
 function toDraft(r: Requirements) {
   return {
     total: r.total_credits === null ? "" : String(r.total_credits),
+    minGpa: typeof r.min_gpa === "number" ? String(r.min_gpa) : "",
     areas: r.areas.map((a) => ({
       key: nextKey++,
       area: a.area,
@@ -35,8 +36,10 @@ function toDraft(r: Requirements) {
 }
 
 /** 화면 입력 → 요건 데이터. 오류가 있으면 문구 반환 */
-function fromDraft(total: string, areas: AreaDraft[], base: Requirements): Requirements | string {
+function fromDraft(total: string, minGpa: string, areas: AreaDraft[], base: Requirements): Requirements | string {
   if (total.trim() && !/^\d+$/.test(total.trim())) return "총 졸업 학점은 정수로 넣어 주세요.";
+  const g = minGpa.trim();
+  if (g && (!/^\d(\.\d{1,2})?$/.test(g) || Number(g) > 4.5)) return "졸업 최저 평점은 0~4.5 사이 숫자로 넣어 주세요 (예: 2.0).";
   const seen = new Set<Area>();
   for (const a of areas) {
     if (seen.has(a.area)) return "같은 영역이 두 번 들어 있습니다. 하나로 합쳐 주세요.";
@@ -45,6 +48,7 @@ function fromDraft(total: string, areas: AreaDraft[], base: Requirements): Requi
   }
   return {
     total_credits: total.trim() ? Number(total) : null,
+    min_gpa: g ? Number(g) : null,
     total_evidence: base.total_evidence,
     notes: base.notes,
     tracks: base.tracks ?? [],
@@ -79,6 +83,7 @@ export function RequirementsStep({
 }) {
   const [draft] = useState(() => toDraft(initial ?? ai));
   const [total, setTotal] = useState(draft.total);
+  const [minGpa, setMinGpa] = useState(draft.minGpa);
   const [areas, setAreas] = useState<AreaDraft[]>(draft.areas);
   const [error, setError] = useState<string | null>(null);
   const tracks = ai.tracks ?? [];
@@ -92,7 +97,7 @@ export function RequirementsStep({
   };
 
   function submit() {
-    const r = fromDraft(total, areas, ai);
+    const r = fromDraft(total, minGpa, areas, ai);
     if (typeof r === "string") return setError(r);
     if (r.areas.length === 0 && r.total_credits === null) return setError("요건을 하나 이상 넣어 주세요.");
     onConfirm({ ...r, selected_track: track || null }, track || null);
@@ -121,6 +126,11 @@ export function RequirementsStep({
           <Label htmlFor="total">총 졸업 학점</Label>
           <Input id="total" inputMode="numeric" className="w-32" value={total} placeholder="없으면 비움" onChange={(e) => setTotal(e.target.value)} />
           <p className="text-xs text-muted-foreground">근거: {ai.total_evidence || "(안내 자료에서 찾지 못함)"}</p>
+          <Label htmlFor="minGpa" className="mt-2">졸업 최저 평점</Label>
+          <Input id="minGpa" inputMode="decimal" className="w-32" value={minGpa} placeholder="없으면 비움" onChange={(e) => setMinGpa(e.target.value)} />
+          <p className="text-xs text-muted-foreground">
+            {typeof ai.min_gpa === "number" ? `안내 자료에서 찾은 값: ${ai.min_gpa}` : "안내 자료에 없으면 학칙을 확인해 넣어 주세요 (예: 부산대 학칙 제56조 — 평점평균 2.0 이상)."}
+          </p>
         </div>
 
         {areas.map((a) => (

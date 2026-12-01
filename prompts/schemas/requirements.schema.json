@@ -111,6 +111,14 @@
           "area"
         ]
       }
+    },
+    "min_gpa": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 4.5
     }
   },
   "required": [
@@ -118,6 +126,7 @@
     "total_evidence",
     "areas",
     "notes",
-    "tracks"
+    "tracks",
+    "min_gpa"
   ]
 }

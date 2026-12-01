@@ -2,7 +2,7 @@
 import { normalizeCourseName, isPassed } from "./courses";
 import type { Area, ComponentDiagnosis, Diagnosis, EvaluatedCourse, Requirements } from "./types";
 
-export function diagnose(courses: EvaluatedCourse[], req: Requirements): Diagnosis {
+export function diagnose(courses: EvaluatedCourse[], req: Requirements, gpa: number | null = null): Diagnosis {
   const passed = courses.filter(isPassed);
   const passedNames = new Set(passed.map((c) => normalizeCourseName(c.name)));
   const earnedIn = (a: Area) => round1(passed.filter((c) => c.area === a).reduce((s, c) => s + c.credits, 0));
@@ -30,12 +30,16 @@ export function diagnose(courses: EvaluatedCourse[], req: Requirements): Diagnos
     const areaRequired = req.areas.reduce((s, a) => s + a.required_credits, 0);
     if (areaRequired > req.total_credits) warnings.push(`영역별 필요 학점 합(${areaRequired})이 총 졸업 학점(${req.total_credits})보다 큽니다. 요건을 확인해 주세요.`);
   }
+  // 졸업 최저 평점: 평점을 모르면(null) 충족으로 단정하지 않는다
+  const gpaCheck = typeof req.min_gpa === "number" ? { value: gpa, min: req.min_gpa, met: gpa !== null && gpa >= req.min_gpa } : undefined;
+  if (gpaCheck && gpa === null) warnings.push("성적표에서 평점을 읽지 못해 졸업 최저 평점을 확인하지 못했습니다.");
   return {
     areas,
     total: { required: req.total_credits, earned: totalEarned, shortfall: totalShortfall, met: totalShortfall === 0 },
     free_shortfall: round1(Math.max(0, totalShortfall - areaShortSum)),
-    all_met: areas.every((a) => a.met) && totalShortfall === 0,
+    all_met: areas.every((a) => a.met) && totalShortfall === 0 && (gpaCheck?.met ?? true),
     warnings,
+    ...(gpaCheck ? { gpa: gpaCheck } : {}),
   };
 }
 
