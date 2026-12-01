@@ -79,7 +79,7 @@ export function AnalyzeWizard() {
     }
   }
 
-  async function confirm(r: Requirements) {
+  async function confirm(r: Requirements, selectedTrack: string | null = null) {
     if (!transcript) return;
     setError(null);
     setBusy("진단하는 중…");
@@ -88,11 +88,11 @@ export function AnalyzeWizard() {
       .filter(([i, a]) => transcript.courses[Number(i)].area !== a)
       .map(([i, area]) => ({ index: Number(i), area }));
     try {
-      setConfirmed(await postApi<ConfirmResponse>("/api/requirements/confirm", { recordId: transcript.recordId, requirements: r, courseAreaEdits }));
+      setConfirmed(await postApi<ConfirmResponse>("/api/requirements/confirm", { recordId: transcript.recordId, requirements: r, courseAreaEdits, selectedTrack }));
       setPlan(null);
       setStage("confirmed");
     } catch (e) {
-      showError(e, () => confirm(r));
+      showError(e, () => confirm(r, selectedTrack));
     } finally {
       setBusy(null);
     }
@@ -158,7 +158,7 @@ export function AnalyzeWizard() {
       )}
       {stage === "confirmed" && confirmed && (
         <div className="flex flex-col gap-4">
-          <DiagnosisView d={confirmed.diagnosis} notes={lastConfirmed?.notes} />
+          <DiagnosisView d={confirmed.diagnosis} notes={lastConfirmed?.notes} track={confirmed.selectedTrack} />
           <p className="text-xs text-muted-foreground">
             요건 수정 {confirmed.requirementsEdited ? "있음" : "없음"} · 과목 영역 수정 {confirmed.coursesEdited ? "있음" : "없음"}
           </p>

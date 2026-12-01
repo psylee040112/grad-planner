@@ -38,6 +38,26 @@ export function checkConfirmed(req: Requirements): string[] {
   return [...new Set(errors)];
 }
 
+/**
+ * 사용자가 고른 택일 요건(예: 부전공 21 → 일반선택)을 해당 영역의 학점·구성에 더한다.
+ * 영역이 없으면 새로 만든다. 원본은 바꾸지 않는다.
+ */
+export function applyTrack(req: Requirements, name: string | null | undefined): Requirements {
+  const t = name ? req.tracks?.find((x) => x.name === name) : undefined;
+  if (!t) return { ...req, selected_track: null };
+  const areas = req.areas.map((a) => ({ ...a, components: [...(a.components ?? [])] }));
+  let target = areas.find((a) => a.area === t.area);
+  if (!target) {
+    target = { area: t.area, required_credits: 0, required_courses: [], evidence: `택일 요건: ${t.name} (${t.credits})`, components: [] };
+    areas.push(target);
+  }
+  // 구성이 비어 있던 영역은 기존 학점을 자기 이름의 구성으로 먼저 적어 둔다
+  if (target.components.length === 0 && target.required_credits > 0) target.components.push({ label: target.area, credits: target.required_credits });
+  target.required_credits += t.credits;
+  target.components.push({ label: t.name, credits: t.credits });
+  return { ...req, areas: AREAS.filter((a) => areas.some((x) => x.area === a)).map((a) => areas.find((x) => x.area === a)!), selected_track: t.name };
+}
+
 /** 비교용 정규형: 과목명 공백 정리·정렬, 영역 순서 고정 */
 function canonical(req: Requirements) {
   return {

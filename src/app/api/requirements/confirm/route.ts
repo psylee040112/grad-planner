@@ -5,7 +5,7 @@ import { AREAS, type Area } from "@/lib/constants";
 import { evaluateCourses } from "@/lib/courses";
 import { applyAreaEdits, diagnose } from "@/lib/diagnosis";
 import { SCHEMAS } from "@/lib/prompts";
-import { checkConfirmed, requirementsEdited } from "@/lib/requirements";
+import { applyTrack, checkConfirmed, requirementsEdited } from "@/lib/requirements";
 import type { CoursesResult, Diagnosis, Requirements } from "@/lib/types";
 
 // ③ 사용자가 확인·수정한 요건(+과목 영역 수정)을 별도 칸에 저장하고, 서버가 잔여 요건을 진단한다. AI 호출 없음.
@@ -13,6 +13,7 @@ const validateReq = new Ajv({ allErrors: true }).compile(SCHEMAS.requirements);
 
 export interface ConfirmResponse {
   diagnosis: Diagnosis;
+  selectedTrack: string | null;
   requirementsEdited: boolean;
   coursesEdited: boolean;
 }
@@ -24,8 +25,8 @@ export async function POST(req: Request) {
   if (!validateReq(requirements)) {
     return fail(400, { error: "invalid_input", message: "요건 형식이 올바르지 않습니다. 필요 학점은 0~200 사이 정수로 넣어 주세요." });
   }
-  const confirmed = requirements as unknown as Requirements;
-  const errors = checkConfirmed(confirmed);
+  const edited = requirements as unknown as Requirements;
+  const errors = checkConfirmed(edited);
   if (errors.length) return fail(400, { error: "invalid_input", message: errors.join(" ") });
   const edits = Array.isArray(courseAreaEdits) ? courseAreaEdits : [];
   if (!edits.every((e) => e && Number.isInteger(e.index) && (AREAS as readonly string[]).includes(e.area))) {
@@ -52,8 +53,15 @@ export async function POST(req: Request) {
   }
   const confirmedCourses: CoursesResult = { ...aiCourses, courses: applied.courses };
   const evaluated = evaluateCourses(confirmedCourses);
+  // 사용자가 고른 택일 요건(심화전공·부전공 등)을 해당 영역에 더한 것이 최종 확정본
+  const selectedTrack = typeof body?.selectedTrack === "string" ? body.selectedTrack : null;
+  if (selectedTrack && !edited.tracks?.some((t) => t.name === selectedTrack)) {
+    return fail(400, { error: "invalid_input", message: "선택한 전공 이수 방법을 찾지 못했습니다." });
+  }
+  const confirmed = applyTrack(edited, selectedTrack);
   const diagnosis = diagnose(evaluated.courses, confirmed);
-  const reqEdited = requirementsEdited(JSON.parse(String(rec.AiRequirementsJson)), confirmed);
+  // 수정 여부는 택일 요건을 더하기 전 값으로 비교한다(고르는 것은 수정이 아님)
+  const reqEdited = requirementsEdited(JSON.parse(String(rec.AiRequirementsJson)), edited);
 
   try {
     await updateRecord(recordId, {
@@ -73,5 +81,5 @@ export async function POST(req: Request) {
     console.error("[confirm] airtable", e);
     return fail(502, SERVER);
   }
-  return Response.json({ diagnosis, requirementsEdited: reqEdited, coursesEdited: applied.changed > 0 } satisfies ConfirmResponse);
+  return Response.json({ diagnosis, selectedTrack: confirmed.selected_track ?? null, requirementsEdited: reqEdited, coursesEdited: applied.changed > 0 } satisfies ConfirmResponse);
 }

@@ -47,6 +47,7 @@ function fromDraft(total: string, areas: AreaDraft[], base: Requirements): Requi
     total_credits: total.trim() ? Number(total) : null,
     total_evidence: base.total_evidence,
     notes: base.notes,
+    tracks: base.tracks ?? [],
     areas: areas.map((a) => ({
       area: a.area,
       required_credits: Number(a.credits),
@@ -71,12 +72,14 @@ export function RequirementsStep({
   warnings: string[];
   busy: string | null;
   onBack: () => void;
-  onConfirm: (r: Requirements) => void;
+  onConfirm: (r: Requirements, selectedTrack: string | null) => void;
 }) {
   const [draft] = useState(() => toDraft(initial ?? ai));
   const [total, setTotal] = useState(draft.total);
   const [areas, setAreas] = useState<AreaDraft[]>(draft.areas);
   const [error, setError] = useState<string | null>(null);
+  const tracks = ai.tracks ?? [];
+  const [track, setTrack] = useState<string>(initial?.selected_track ?? "");
   const unused = AREAS.filter((a) => !areas.some((x) => x.area === a));
 
   const update = (key: number, patch: Partial<AreaDraft>) => {
@@ -88,7 +91,7 @@ export function RequirementsStep({
     const r = fromDraft(total, areas, ai);
     if (typeof r === "string") return setError(r);
     if (r.areas.length === 0 && r.total_credits === null) return setError("요건을 하나 이상 넣어 주세요.");
-    onConfirm(r);
+    onConfirm({ ...r, selected_track: track || null }, track || null);
   }
 
   return (
@@ -160,6 +163,26 @@ export function RequirementsStep({
           >
             + 영역 추가
           </Button>
+        )}
+
+        {tracks.length > 0 && (
+          <fieldset className="flex flex-col gap-2 rounded-md border border-sky-300 bg-sky-50/50 p-3 dark:border-sky-800 dark:bg-sky-950/30">
+            <legend className="px-1 text-sm font-medium">전공 이수 방법 (하나 선택)</legend>
+            <p className="text-xs text-muted-foreground">
+              안내 자료에 &ldquo;이 중 하나를 이수&rdquo;로 적힌 요건입니다. 본인이 하는 것을 고르면 그 학점이 진단에 더해집니다.
+            </p>
+            <div className="flex flex-wrap gap-x-4 gap-y-2">
+              {[...tracks.map((t) => ({ v: t.name, label: `${t.name} ${t.credits}학점`, sub: `${t.area}에 더함` })), { v: "", label: "선택 안 함", sub: "진단에 넣지 않음" }].map((o) => (
+                <label key={o.v || "none"} className="flex cursor-pointer items-start gap-2 text-sm">
+                  <input type="radio" name="track" className="mt-1" value={o.v} checked={track === o.v} onChange={() => setTrack(o.v)} />
+                  <span>
+                    {o.label}
+                    <span className="block text-xs text-muted-foreground">{o.sub}</span>
+                  </span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
         )}
 
         {error && (

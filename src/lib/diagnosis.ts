@@ -67,7 +67,9 @@ function componentBreakdown(r: Requirements["areas"][number], passed: EvaluatedC
     return { label: c.label, required: c.credits, earned, shortfall: round1(Math.max(0, c.credits - earned)) };
   });
   const labels = new Set(comps.map((c) => key(c.label)));
-  const complete = inArea.length > 0 && inArea.every((x) => labels.has(key(x.raw_category)));
+  // 모든 과목이 어느 구분에 대응되고, 모든 구분에 이수가 있을 때만 구분별 부족을 믿는다
+  // (이수 0인 구분은 아직 안 들은 것인지 이수 구분을 잘못 읽은 것인지 구별할 수 없어서)
+  const complete = inArea.length > 0 && inArea.every((x) => labels.has(key(x.raw_category))) && components.every((c) => c.earned > 0);
   return components.some((c) => c.earned > 0) ? { components, complete } : {};
 }
 
