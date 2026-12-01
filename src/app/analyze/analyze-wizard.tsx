@@ -17,6 +17,8 @@ import { CoursesStep } from "./courses-step";
 import { RequirementsStep } from "./requirements-step";
 import { ApiCallError, postApi } from "./api-client";
 import { DiagnosisView } from "./diagnosis-view";
+import { PlanView } from "./plan-view";
+import type { PlanResponse } from "@/app/api/plan/route";
 
 type Stage = "input" | "courses" | "requirements" | "confirmed";
 const STEP_OF: Record<Stage, 1 | 2 | 3 | 4> = { input: 1, courses: 2, requirements: 3, confirmed: 4 };
@@ -29,6 +31,7 @@ export function AnalyzeWizard() {
   const [reqs, setReqs] = useState<RequirementsResponse | null>(null);
   const [confirmed, setConfirmed] = useState<ConfirmResponse | null>(null);
   const [lastConfirmed, setLastConfirmed] = useState<Requirements | null>(null);
+  const [plan, setPlan] = useState<PlanResponse | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<{ message: string; retry: () => void } | null>(null);
 
@@ -86,9 +89,23 @@ export function AnalyzeWizard() {
       .map(([i, area]) => ({ index: Number(i), area }));
     try {
       setConfirmed(await postApi<ConfirmResponse>("/api/requirements/confirm", { recordId: transcript.recordId, requirements: r, courseAreaEdits }));
+      setPlan(null);
       setStage("confirmed");
     } catch (e) {
       showError(e, () => confirm(r));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function makePlan() {
+    if (!transcript) return;
+    setError(null);
+    setBusy("수강 계획을 만드는 중… (최대 1분)");
+    try {
+      setPlan(await postApi<PlanResponse>("/api/plan", { recordId: transcript.recordId }));
+    } catch (e) {
+      showError(e, makePlan);
     } finally {
       setBusy(null);
     }
@@ -99,6 +116,7 @@ export function AnalyzeWizard() {
     setTranscript(null);
     setReqs(null);
     setConfirmed(null);
+    setPlan(null);
     setAreaEdits({});
     setError(null);
   }
@@ -140,11 +158,18 @@ export function AnalyzeWizard() {
       )}
       {stage === "confirmed" && confirmed && (
         <div className="flex flex-col gap-4">
-          <DiagnosisView d={confirmed.diagnosis} />
+          <DiagnosisView d={confirmed.diagnosis} notes={lastConfirmed?.notes} />
           <p className="text-xs text-muted-foreground">
-            요건 수정 {confirmed.requirementsEdited ? "있음" : "없음"} · 과목 영역 수정 {confirmed.coursesEdited ? "있음" : "없음"} · 학기별 수강 계획은
-            준비 중입니다.
+            요건 수정 {confirmed.requirementsEdited ? "있음" : "없음"} · 과목 영역 수정 {confirmed.coursesEdited ? "있음" : "없음"}
           </p>
+          {!confirmed.diagnosis.all_met &&
+            (plan ? (
+              <PlanView data={plan} maxCredits={Number(input?.maxCreditsPerSemester)} busy={busy} onRegenerate={makePlan} />
+            ) : (
+              <Button className="self-start" onClick={makePlan} disabled={!!busy}>
+                {busy ?? `남은 ${input?.remainingSemesters}학기 수강 계획 만들기`}
+              </Button>
+            ))}
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" size="sm" onClick={() => setStage("requirements")}>
               이전: 요건 다시 고치기

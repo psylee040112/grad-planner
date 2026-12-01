@@ -11,7 +11,7 @@ function breakdown(d: Diagnosis) {
   return parts;
 }
 
-export function DiagnosisView({ d }: { d: Diagnosis }) {
+export function DiagnosisView({ d, notes }: { d: Diagnosis; notes?: string }) {
   const parts = breakdown(d);
   const areaSum = d.areas.reduce((s, a) => s + a.shortfall, 0);
   const missing = d.areas.flatMap((a) => a.missing_courses.map((c) => ({ area: a.area, course: c })));
@@ -116,6 +116,12 @@ export function DiagnosisView({ d }: { d: Diagnosis }) {
               ))}
             </ul>
           </div>
+        )}
+        {notes && (
+          <p className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-100">
+            <b>이 진단에 반영되지 않은 조건:</b> {notes}
+            {d.free_shortfall > 0 && /\d+\s*학점|\(\d+\)/.test(notes) && " 위 '영역 무관' 학점에 이 조건이 들어 있을 수 있으니, 해당하는 영역의 필요 학점을 ③단계에서 직접 늘려 주세요."}
+          </p>
         )}
         {d.warnings.map((w) => (
           <p key={w} className="text-sm text-amber-700 dark:text-amber-300">
