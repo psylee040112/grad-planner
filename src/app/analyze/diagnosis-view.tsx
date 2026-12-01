@@ -5,14 +5,14 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { Diagnosis } from "@/lib/types";
 
 /** 총 부족 학점을 영역별로 나눠 "총 27학점 = 전공선택 6 + 영역 무관 21"처럼 보여 준다 */
-function breakdown(d: Diagnosis) {
-  const parts: { label: string; credits: number }[] = d.areas.filter((a) => a.shortfall > 0).map((a) => ({ label: a.area, credits: a.shortfall }));
+function breakdown(d: Diagnosis, track?: string | null) {
+  const parts: { label: string; credits: number }[] = d.areas.filter((a) => a.shortfall > 0).map((a) => ({ label: a.area === "다중전공" && track ? track : a.area, credits: a.shortfall }));
   if (d.free_shortfall > 0) parts.push({ label: "영역 무관(일반선택 등)", credits: d.free_shortfall });
   return parts;
 }
 
 export function DiagnosisView({ d, notes, track }: { d: Diagnosis; notes?: string; track?: string | null }) {
-  const parts = breakdown(d);
+  const parts = breakdown(d, track);
   const areaSum = d.areas.reduce((s, a) => s + a.shortfall, 0);
   const missing = d.areas.flatMap((a) => a.missing_courses.map((c) => ({ area: a.area, course: c })));
 
@@ -81,7 +81,7 @@ export function DiagnosisView({ d, notes, track }: { d: Diagnosis; notes?: strin
             <tbody>
               {d.areas.flatMap((a) => [
                 <tr key={a.area} className="border-t">
-                  <td className="px-3 py-1.5">{a.area}</td>
+                  <td className="px-3 py-1.5">{a.area === "다중전공" && track ? `다중전공 (${track})` : a.area}</td>
                   <td className="px-3 py-1.5">{a.required}</td>
                   <td className="px-3 py-1.5">{a.earned}</td>
                   <td className={`px-3 py-1.5 ${a.shortfall > 0 ? "font-semibold text-destructive" : ""}`}>{a.shortfall}</td>
@@ -142,7 +142,7 @@ export function DiagnosisView({ d, notes, track }: { d: Diagnosis; notes?: strin
         )}
         {track && (
           <p className="text-sm text-muted-foreground">
-            전공 이수 방법: <b className="text-foreground">{track}</b> — 위 표에서 └ {track} 줄로 따로 볼 수 있습니다.
+            전공 이수 방법: <b className="text-foreground">{track}</b> — {track === "심화전공" ? "전공선택에 더해 └ 심화전공 줄로 따로 보여 드립니다." : "다중전공 줄에서 따로 보여 드립니다."}
           </p>
         )}
         {notes && (

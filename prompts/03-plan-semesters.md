@@ -20,7 +20,7 @@
 - semesters: **정확히 {{RemainingSemesters}}개**. 각 학기마다
   - index: 1부터 차례로
   - items: 이 학기에 들을 영역별 학점. 항목마다 area, credits, suggested_courses
-    - area: ["전공필수", "전공선택", "교양필수", "교양선택", "일반선택"] 중 하나
+    - area: ["전공필수", "전공선택", "다중전공", "교양필수", "교양선택", "일반선택"] 중 하나
     - suggested_courses: 위 "아직 듣지 않은 필수 과목"에 있는 과목만. 없으면 []
   - total_credits: 그 학기 items의 credits 합
   - note: 그 학기 배치 이유 한 줄

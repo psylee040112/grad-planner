@@ -6,8 +6,14 @@ export const AUTHOR_LINE = "심리학과 이범희";
 export const DISCLAIMER =
   "이 진단과 수강 계획은 AI가 만든 참고용 초안입니다. 최종 졸업 판정은 반드시 소속 대학 학사 시스템에서 확인하세요.";
 
-export const AREAS = ["전공필수", "전공선택", "교양필수", "교양선택", "일반선택"] as const;
+// 2026-12-01 사용자 요청으로 '다중전공' 추가: 부전공·복수전공·연계/연합전공·교직 과목은 일반선택이 아니라 별도 영역
+export const AREAS = ["전공필수", "전공선택", "다중전공", "교양필수", "교양선택", "일반선택"] as const;
 export type Area = (typeof AREAS)[number];
+
+/** 화면 표시 이름 (값은 그대로 저장) */
+export const AREA_LABEL: Record<Area, string> = {
+  전공필수: "전공필수", 전공선택: "전공선택", 다중전공: "다중전공(부전공·복수전공·교직 등)", 교양필수: "교양필수", 교양선택: "교양선택", 일반선택: "일반선택",
+};
 
 export const LIMITS = {
   textMin: 2,

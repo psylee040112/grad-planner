@@ -196,7 +196,7 @@ export function RequirementsStep({
               </p>
             )}
             <div className="flex flex-wrap gap-x-4 gap-y-2">
-              {[...tracks.map((t) => ({ v: t.name, label: `${t.name} ${t.credits}학점`, sub: `${t.area}에 더함` })), { v: "", label: "선택 안 함", sub: "진단에 넣지 않음" }].map((o) => (
+              {[...tracks.map((t) => ({ v: t.name, label: `${t.name} ${t.credits}학점`, sub: t.area === "다중전공" ? "다중전공 영역으로 따로 진단" : `${t.area}에 더함` })), { v: "", label: "선택 안 함", sub: "진단에 넣지 않음" }].map((o) => (
                 <label key={o.v || "none"} className="flex cursor-pointer items-start gap-2 text-sm">
                   <input type="radio" name="track" className="mt-1" value={o.v} checked={track === o.v} onChange={() => setTrack(o.v)} />
                   <span>

@@ -6,26 +6,69 @@
       "items": {
         "type": "object",
         "properties": {
-          "index": { "type": "integer", "minimum": 1, "maximum": 8 },
+          "index": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 8
+          },
           "items": {
             "type": "array",
             "items": {
               "type": "object",
               "properties": {
-                "area": { "type": "string", "enum": ["전공필수", "전공선택", "교양필수", "교양선택", "일반선택"] },
-                "credits": { "type": "number", "minimum": 0, "maximum": 24 },
-                "suggested_courses": { "type": "array", "items": { "type": "string" } }
+                "area": {
+                  "type": "string",
+                  "enum": [
+                    "전공필수",
+                    "전공선택",
+                    "다중전공",
+                    "교양필수",
+                    "교양선택",
+                    "일반선택"
+                  ]
+                },
+                "credits": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 24
+                },
+                "suggested_courses": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
               },
-              "required": ["area", "credits", "suggested_courses"]
+              "required": [
+                "area",
+                "credits",
+                "suggested_courses"
+              ]
             }
           },
-          "total_credits": { "type": "number", "minimum": 0, "maximum": 24 },
-          "note": { "type": "string" }
+          "total_credits": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 24
+          },
+          "note": {
+            "type": "string"
+          }
         },
-        "required": ["index", "items", "total_credits", "note"]
+        "required": [
+          "index",
+          "items",
+          "total_credits",
+          "note"
+        ]
       }
     },
-    "summary": { "type": "string" }
+    "summary": {
+      "type": "string"
+    }
   },
-  "required": ["semesters", "summary"]
+  "required": [
+    "semesters",
+    "summary"
+  ]
 }
