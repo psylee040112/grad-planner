@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+
 import { Disclaimer } from "@/components/disclaimer";
 import type { TranscriptResponse } from "@/app/api/transcript/route";
 import type { RequirementsResponse } from "@/app/api/requirements/route";
@@ -16,6 +16,7 @@ import { InputForm } from "./input-form";
 import { CoursesStep } from "./courses-step";
 import { RequirementsStep } from "./requirements-step";
 import { ApiCallError, postApi } from "./api-client";
+import { DiagnosisView } from "./diagnosis-view";
 
 type Stage = "input" | "courses" | "requirements" | "confirmed";
 const STEP_OF: Record<Stage, 1 | 2 | 3 | 4> = { input: 1, courses: 2, requirements: 3, confirmed: 4 };
@@ -138,24 +139,21 @@ export function AnalyzeWizard() {
         <RequirementsStep ai={reqs.requirements} initial={lastConfirmed} warnings={reqs.warnings} busy={busy} onBack={() => setStage("courses")} onConfirm={confirm} />
       )}
       {stage === "confirmed" && confirmed && (
-        <Card>
-          <CardContent className="flex flex-col gap-2 pt-6 text-sm">
-            <p className="font-medium">✅ 요건을 확정했습니다.</p>
-            <p className="text-muted-foreground">
-              요건 수정 {confirmed.requirementsEdited ? "있음" : "없음"} · 과목 영역 수정 {confirmed.coursesEdited ? "있음" : "없음"} · 총 부족{" "}
-              {confirmed.diagnosis.total.shortfall}학점
-            </p>
-            <p className="text-muted-foreground">진단·수강 계획 화면은 준비 중입니다.</p>
-            <div className="flex gap-2">
-              <Button variant="outline" size="sm" onClick={() => setStage("requirements")}>
-                이전: 요건 다시 고치기
-              </Button>
-              <Button variant="outline" size="sm" onClick={restart}>
-                처음부터 다시 분석
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
+        <div className="flex flex-col gap-4">
+          <DiagnosisView d={confirmed.diagnosis} />
+          <p className="text-xs text-muted-foreground">
+            요건 수정 {confirmed.requirementsEdited ? "있음" : "없음"} · 과목 영역 수정 {confirmed.coursesEdited ? "있음" : "없음"} · 학기별 수강 계획은
+            준비 중입니다.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" size="sm" onClick={() => setStage("requirements")}>
+              이전: 요건 다시 고치기
+            </Button>
+            <Button variant="outline" size="sm" onClick={restart}>
+              처음부터 다시 분석
+            </Button>
+          </div>
+        </div>
       )}
     </div>
   );

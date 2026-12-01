@@ -1,0 +1,128 @@
+"use client";
+
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import type { Diagnosis } from "@/lib/types";
+
+/** 총 부족 학점을 영역별로 나눠 "총 27학점 = 전공선택 6 + 영역 무관 21"처럼 보여 준다 */
+function breakdown(d: Diagnosis) {
+  const parts: { label: string; credits: number }[] = d.areas.filter((a) => a.shortfall > 0).map((a) => ({ label: a.area, credits: a.shortfall }));
+  if (d.free_shortfall > 0) parts.push({ label: "영역 무관(일반선택 등)", credits: d.free_shortfall });
+  return parts;
+}
+
+export function DiagnosisView({ d }: { d: Diagnosis }) {
+  const parts = breakdown(d);
+  const areaSum = d.areas.reduce((s, a) => s + a.shortfall, 0);
+  const missing = d.areas.flatMap((a) => a.missing_courses.map((c) => ({ area: a.area, course: c })));
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>남은 졸업요건 진단</CardTitle>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-4">
+        {d.all_met ? (
+          <p className="rounded-md bg-emerald-50 px-3 py-2 font-medium text-emerald-900 dark:bg-emerald-950 dark:text-emerald-100">
+            입력한 요건 기준으로 모든 졸업요건을 충족했습니다.
+          </p>
+        ) : (
+          <div className="flex flex-col gap-2 rounded-md bg-muted px-3 py-3">
+            {d.total.required !== null ? (
+              <p className="text-base font-semibold">
+                총 {d.total.shortfall}학점이 더 필요합니다{" "}
+                <span className="text-sm font-normal text-muted-foreground">
+                  (이수 {d.total.earned} / 필요 {d.total.required})
+                </span>
+              </p>
+            ) : (
+              <p className="text-base font-semibold">영역별로 {areaSum}학점이 더 필요합니다</p>
+            )}
+            {parts.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5 text-sm">
+                {parts.map((p, i) => (
+                  <span key={p.label} className="flex items-center gap-1.5">
+                    {i > 0 && <span className="text-muted-foreground">+</span>}
+                    <Badge variant={p.label.startsWith("영역 무관") ? "outline" : "destructive"}>
+                      {p.label} {p.credits}
+                    </Badge>
+                  </span>
+                ))}
+              </div>
+            )}
+            {d.total.required !== null && areaSum > d.total.shortfall && (
+              <p className="text-xs text-muted-foreground">
+                영역별 부족 학점 합({areaSum})이 총 부족 학점보다 큽니다. 총 학점은 채웠어도 영역 요건은 따로 채워야 합니다.
+              </p>
+            )}
+            {d.free_shortfall > 0 && (
+              <p className="text-xs text-muted-foreground">
+                영역 무관 {d.free_shortfall}학점: 영역 요건을 모두 채워도 총 졸업 학점에 모자라는 만큼입니다. 어느 영역 과목으로 채워도 됩니다.
+              </p>
+            )}
+          </div>
+        )}
+
+        <div className="overflow-x-auto rounded-md border">
+          <table className="w-full min-w-[480px] text-sm">
+            <thead className="bg-muted text-left">
+              <tr>
+                {["영역", "필요 학점", "이수 학점", "부족 학점", "상태"].map((h) => (
+                  <th key={h} className="px-3 py-2 font-medium">
+                    {h}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {d.areas.map((a) => (
+                <tr key={a.area} className="border-t">
+                  <td className="px-3 py-1.5">{a.area}</td>
+                  <td className="px-3 py-1.5">{a.required}</td>
+                  <td className="px-3 py-1.5">{a.earned}</td>
+                  <td className={`px-3 py-1.5 ${a.shortfall > 0 ? "font-semibold text-destructive" : ""}`}>{a.shortfall}</td>
+                  <td className="px-3 py-1.5">
+                    {a.met ? (
+                      <Badge className="bg-emerald-600 text-white">충족</Badge>
+                    ) : (
+                      <Badge variant="destructive">{a.missing_courses.length && !a.shortfall ? "필수 과목 미이수" : "부족"}</Badge>
+                    )}
+                  </td>
+                </tr>
+              ))}
+              {d.total.required !== null && (
+                <tr className="border-t bg-muted/50 font-medium">
+                  <td className="px-3 py-1.5">총 졸업 학점</td>
+                  <td className="px-3 py-1.5">{d.total.required}</td>
+                  <td className="px-3 py-1.5">{d.total.earned}</td>
+                  <td className={`px-3 py-1.5 ${d.total.shortfall > 0 ? "text-destructive" : ""}`}>{d.total.shortfall}</td>
+                  <td className="px-3 py-1.5">
+                    {d.total.met ? <Badge className="bg-emerald-600 text-white">충족</Badge> : <Badge variant="destructive">부족</Badge>}
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+
+        {missing.length > 0 && (
+          <div className="text-sm">
+            <p className="font-medium">아직 듣지 않은 필수 과목</p>
+            <ul className="mt-1 list-disc pl-5 text-muted-foreground">
+              {missing.map((m) => (
+                <li key={m.area + m.course}>
+                  {m.course} <span className="text-xs">({m.area})</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        {d.warnings.map((w) => (
+          <p key={w} className="text-sm text-amber-700 dark:text-amber-300">
+            ⚠️ {w}
+          </p>
+        ))}
+      </CardContent>
+    </Card>
+  );
+}
