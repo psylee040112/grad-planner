@@ -129,7 +129,7 @@ export function InputForm({ initial, busy, onValid }: { initial?: AnalyzeInput |
           <Field id="remainingSemesters" label="남은 학기 수" hint="이번 학기를 빼고 졸업까지 남은 정규 학기 (1~8)" error={errors.remainingSemesters}>
             <Input id="remainingSemesters" type="number" inputMode="numeric" min={1} max={8} step={1} value={v.remainingSemesters} onChange={(e) => set("remainingSemesters", e.target.value)} {...inv("remainingSemesters")} />
           </Field>
-          <Field id="maxCreditsPerSemester" label="학기당 최대 수강 학점" hint="기본 18 (9~24)" error={errors.maxCreditsPerSemester}>
+          <Field id="maxCreditsPerSemester" label="학기당 최대 수강 학점" error={errors.maxCreditsPerSemester}>
             <Input id="maxCreditsPerSemester" type="number" inputMode="numeric" min={9} max={24} step={1} value={v.maxCreditsPerSemester} onChange={(e) => set("maxCreditsPerSemester", e.target.value)} {...inv("maxCreditsPerSemester")} />
           </Field>
         </CardContent>
