@@ -19,8 +19,10 @@ const select = (name, choices, description) => ({ name, type: "singleSelect", op
 // 순서 = 표의 열 순서. 첫 필드가 기본(primary) 필드.
 const FIELDS = [
   text("AnalysisId", "분석 번호 (서버: A-YYYYMMDD-랜덤6자)"),
-  text("School", "학교 (사용자 입력 → 서버 정규화)"),
-  text("Major", "학과 (사용자 입력 → 서버 정규화)"),
+  text("School", "학교 (v2: 항상 부산대학교)"),
+  text("College", "단과대학 (v2: 드롭다운)"),
+  text("Major", "학과(부) (드롭다운 값 또는 기타 직접 입력)"),
+  check("MajorCustom", "학과를 '기타(직접 입력)'으로 넣었는지 (v2)"),
   num("AdmissionYear", 0, "입학년도 (사용자)"),
   num("RemainingSemesters", 0, "남은 학기 수 1~8 (사용자)"),
   num("MaxCreditsPerSemester", 0, "학기당 최대 수강 학점 9~24 (사용자)"),

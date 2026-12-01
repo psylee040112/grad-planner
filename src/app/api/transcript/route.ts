@@ -3,7 +3,8 @@ import { createRecord } from "@/lib/airtable";
 import { evaluateCourses } from "@/lib/courses";
 import { env } from "@/lib/env";
 import { GeminiError, generateJson } from "@/lib/gemini";
-import { normalizeMajor, normalizeSchool, validateBasic, validateFile, type BasicInput } from "@/lib/input";
+import { resolveMajor, validateBasic, validateFile, type BasicInput } from "@/lib/input";
+import { SCHOOL } from "@/lib/departments";
 import { loadPrompt, SCHEMAS } from "@/lib/prompts";
 import { fail } from "@/lib/api-errors";
 import type { CoursesResult, TranscriptSummary } from "@/lib/types";
@@ -27,8 +28,9 @@ export async function POST(req: Request) {
   }
   const str = (k: string) => (typeof form.get(k) === "string" ? (form.get(k) as string) : "");
   const basic: BasicInput = {
-    school: str("school"),
+    college: str("college"),
     major: str("major"),
+    majorCustom: str("majorCustom"),
     admissionYear: str("admissionYear"),
     remainingSemesters: str("remainingSemesters"),
     maxCreditsPerSemester: str("maxCreditsPerSemester"),
@@ -72,8 +74,10 @@ export async function POST(req: Request) {
   try {
     recordId = await createRecord({
       AnalysisId: analysisId,
-      School: normalizeSchool(basic.school),
-      Major: normalizeMajor(basic.major),
+      School: SCHOOL,
+      College: basic.college,
+      Major: resolveMajor(basic).major,
+      MajorCustom: resolveMajor(basic).custom,
       AdmissionYear: Number(basic.admissionYear),
       RemainingSemesters: Number(basic.remainingSemesters),
       MaxCreditsPerSemester: Number(basic.maxCreditsPerSemester),

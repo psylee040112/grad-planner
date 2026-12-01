@@ -10,6 +10,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { ACCEPT_ATTR, LIMITS } from "@/lib/constants";
 import { validateAnalyzeInput, type AnalyzeInput, type FieldErrors, type RequirementsMode } from "@/lib/input";
+import { COLLEGES, CUSTOM, SCHOOL, majorOptions } from "@/lib/departments";
 
 const SELECT_CLASS =
   "h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive";
@@ -42,8 +43,9 @@ export function InputForm({ initial, busy, onValid }: { initial?: AnalyzeInput |
   );
 
   const [v, setV] = useState<AnalyzeInput>(initial ?? {
-    school: "",
+    college: "",
     major: "",
+    majorCustom: "",
     admissionYear: "",
     remainingSemesters: "",
     maxCreditsPerSemester: String(LIMITS.maxCreditsDefault),
@@ -79,12 +81,41 @@ export function InputForm({ initial, busy, onValid }: { initial?: AnalyzeInput |
           <CardTitle>기본 정보</CardTitle>
         </CardHeader>
         <CardContent className="grid gap-4 sm:grid-cols-2">
-          <Field id="school" label="학교명" hint="예: 부산대학교" error={errors.school}>
-            <Input id="school" placeholder="예: 부산대학교" value={v.school} maxLength={40} onChange={(e) => set("school", e.target.value)} {...inv("school")} />
+          <Field id="college" label="단과대학" hint={`${SCHOOL} 기준`} error={errors.college}>
+            <select
+              id="college"
+              className={SELECT_CLASS}
+              value={v.college}
+              onChange={(e) => {
+                setV((p) => ({ ...p, college: e.target.value, major: "", majorCustom: "" }));
+                setErrors((p) => ({ ...p, college: undefined, major: undefined, majorCustom: undefined }));
+              }}
+              {...inv("college")}
+            >
+              <option value="">선택</option>
+              {COLLEGES.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
           </Field>
-          <Field id="major" label="학과(전공)" hint="예: 심리학과" error={errors.major}>
-            <Input id="major" placeholder="예: 심리학과" value={v.major} maxLength={40} onChange={(e) => set("major", e.target.value)} {...inv("major")} />
+          <Field id="major" label="학과(부)" hint={v.college ? "목록에 없으면 맨 아래 '기타(직접 입력)'" : "단과대학을 먼저 고르세요"} error={errors.major}>
+            <select id="major" className={SELECT_CLASS} value={v.major} disabled={!v.college} onChange={(e) => set("major", e.target.value)} {...inv("major")}>
+              <option value="">{v.college ? "선택" : "단과대학을 먼저 고르세요"}</option>
+              {majorOptions(v.college).map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                </option>
+              ))}
+              {v.college && <option value={CUSTOM}>기타(직접 입력)</option>}
+            </select>
           </Field>
+          {v.major === CUSTOM && (
+            <Field id="majorCustom" label="학과명 직접 입력" hint="예: ○○학과" error={errors.majorCustom}>
+              <Input id="majorCustom" placeholder="예: ○○학과" value={v.majorCustom} maxLength={40} onChange={(e) => set("majorCustom", e.target.value)} {...inv("majorCustom")} />
+            </Field>
+          )}
           <Field id="admissionYear" label="입학년도" error={errors.admissionYear}>
             <select id="admissionYear" className={SELECT_CLASS} value={v.admissionYear} onChange={(e) => set("admissionYear", e.target.value)} {...inv("admissionYear")}>
               <option value="">선택</option>
@@ -155,7 +186,7 @@ export function InputForm({ initial, busy, onValid }: { initial?: AnalyzeInput |
           <div className="flex flex-col gap-1">
             <Label htmlFor="statsConsent">학점 통계 제공에 동의합니다 (선택)</Label>
             <p className="text-xs text-muted-foreground">
-              학교·학과·입학년도·평점·이수 학점을 <b>익명으로</b> 학점 통계에 포함하는 데 동의합니다. 같은 학교·학과의 동의 건이
+              단과대학·학과·입학년도·평점·이수 학점을 <b>익명으로</b> 학점 통계에 포함하는 데 동의합니다. 같은 단과대학·학과의 동의 건이
               5건 미만이면 공개하지 않습니다. 동의하지 않아도 모든 기능을 이용할 수 있습니다.
             </p>
           </div>

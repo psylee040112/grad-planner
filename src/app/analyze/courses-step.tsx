@@ -100,7 +100,7 @@ export function CoursesStep({
           </table>
         </div>
         <p className="text-xs text-muted-foreground">
-          재수강 가능 횟수·성적 상한 등 학교별 규정은 학사 시스템에서 확인하세요. · 분석 번호 {data.analysisId}
+          재수강 가능 성적·성적 상한·횟수(부산대 학칙 제60조)는 학사 시스템에서 확인하세요. · 분석 번호 {data.analysisId}
         </p>
         <div className="flex flex-wrap gap-2">
           <Button onClick={onNext} disabled={!onNext}>

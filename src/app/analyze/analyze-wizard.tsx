@@ -43,7 +43,7 @@ export function AnalyzeWizard() {
     setError(null);
     setBusy("성적표를 읽는 중… (최대 1분)");
     const fd = new FormData();
-    for (const k of ["school", "major", "admissionYear", "remainingSemesters", "maxCreditsPerSemester"] as const) fd.set(k, v[k]);
+    for (const k of ["college", "major", "majorCustom", "admissionYear", "remainingSemesters", "maxCreditsPerSemester"] as const) fd.set(k, v[k]);
     fd.set("statsConsent", String(v.statsConsent));
     fd.set("transcript", v.transcript!);
     try {
