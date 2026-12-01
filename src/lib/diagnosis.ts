@@ -1,6 +1,6 @@
 // 잔여 요건 진단 (서버 계산, AI 관여 없음) — docs/요건데이터형식.md §6
 import { normalizeCourseName, isPassed } from "./courses";
-import type { Area, Diagnosis, EvaluatedCourse, Requirements } from "./types";
+import type { Area, ComponentDiagnosis, Diagnosis, EvaluatedCourse, Requirements } from "./types";
 
 export function diagnose(courses: EvaluatedCourse[], req: Requirements): Diagnosis {
   const passed = courses.filter(isPassed);
@@ -9,9 +9,17 @@ export function diagnose(courses: EvaluatedCourse[], req: Requirements): Diagnos
 
   const areas = req.areas.map((r) => {
     const earned = earnedIn(r.area);
-    const shortfall = round1(Math.max(0, r.required_credits - earned));
+    const bd = componentBreakdown(r, passed);
+    // 구분별로 셀 수 있으면(영역의 모든 과목이 어느 구분에 대응) 구분별 부족의 합을 쓴다:
+    // 전공필수가 남아도 전공기초 부족을 메우지 못하기 때문
+    const areaShort = Math.max(0, r.required_credits - earned);
+    const compShort = bd.complete ? bd.components!.reduce((s, c) => s + c.shortfall, 0) : 0;
+    const shortfall = round1(Math.max(areaShort, compShort));
     const missing_courses = r.required_courses.filter((name) => !passedNames.has(normalizeCourseName(name)));
-    return { area: r.area, required: r.required_credits, earned, shortfall, missing_courses, met: shortfall === 0 && missing_courses.length === 0 };
+    return {
+      area: r.area, required: r.required_credits, earned, shortfall, missing_courses, met: shortfall === 0 && missing_courses.length === 0,
+      ...(bd.components ? { components: bd.components } : {}),
+    };
   });
 
   const totalEarned = round1(passed.reduce((s, c) => s + c.credits, 0));
@@ -43,6 +51,24 @@ export function applyAreaEdits<T extends { area: Area }>(courses: T[], edits: { 
     }
   }
   return { courses: out, changed };
+}
+
+/**
+ * 구분별 필요·이수. 영역이 2개 이상의 구분으로 이뤄지고 학점 합이 맞을 때만 만든다.
+ * 이수는 성적표의 이수 구분(raw_category)이 그 구분 이름과 같은 과목으로 센다. 하나도 대응되지 않으면 이수는 표시하지 않는다.
+ */
+function componentBreakdown(r: Requirements["areas"][number], passed: EvaluatedCourse[]): { components?: ComponentDiagnosis[]; complete?: boolean } {
+  const comps = r.components ?? [];
+  if (comps.length < 2 || comps.reduce((s, c) => s + c.credits, 0) !== r.required_credits) return {};
+  const key = (s: string) => s.replace(/\s+/g, "");
+  const inArea = passed.filter((c) => c.area === r.area);
+  const components = comps.map((c) => {
+    const earned = round1(inArea.filter((x) => key(x.raw_category) === key(c.label)).reduce((s, x) => s + x.credits, 0));
+    return { label: c.label, required: c.credits, earned, shortfall: round1(Math.max(0, c.credits - earned)) };
+  });
+  const labels = new Set(comps.map((c) => key(c.label)));
+  const complete = inArea.length > 0 && inArea.every((x) => labels.has(key(x.raw_category)));
+  return components.some((c) => c.earned > 0) ? { components, complete } : {};
 }
 
 const round1 = (x: number) => Math.round(x * 10) / 10;

@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { AREAS, type Area } from "@/lib/constants";
-import type { Requirements } from "@/lib/types";
+import type { Component, Requirements } from "@/lib/types";
 
 interface AreaDraft {
   key: number;
@@ -14,6 +14,7 @@ interface AreaDraft {
   credits: string;
   courses: string;
   evidence: string;
+  components: Component[];
 }
 
 const SELECT = "h-9 w-full rounded-md border border-input bg-transparent px-2 text-sm";
@@ -28,6 +29,7 @@ function toDraft(r: Requirements) {
       credits: String(a.required_credits),
       courses: a.required_courses.join(", "),
       evidence: a.evidence,
+      components: a.components ?? [],
     })),
   };
 }
@@ -50,6 +52,7 @@ function fromDraft(total: string, areas: AreaDraft[], base: Requirements): Requi
       required_credits: Number(a.credits),
       required_courses: a.courses.split(/[,，\n]/).map((s) => s.trim()).filter(Boolean),
       evidence: a.evidence.slice(0, 150),
+      components: a.components,
     })),
   };
 }
@@ -136,6 +139,14 @@ export function RequirementsStep({
             <Button variant="ghost" size="sm" onClick={() => setAreas((xs) => xs.filter((x) => x.key !== a.key))}>
               삭제
             </Button>
+            {a.components.length >= 2 && (
+              <p className="text-xs sm:col-span-4">
+                구성: {a.components.map((c) => `${c.label} ${c.credits}`).join(" + ")}
+                {a.components.reduce((s, c) => s + c.credits, 0) !== Number(a.credits) && (
+                  <span className="text-amber-700 dark:text-amber-300"> (필요 학점을 바꿔서 구성과 합이 다릅니다. 진단에는 필요 학점만 씁니다)</span>
+                )}
+              </p>
+            )}
             <p className="text-xs text-muted-foreground sm:col-span-4">근거: {a.evidence || "(직접 추가한 요건)"}</p>
           </div>
         ))}
@@ -145,7 +156,7 @@ export function RequirementsStep({
             variant="outline"
             size="sm"
             className="self-start"
-            onClick={() => setAreas((xs) => [...xs, { key: nextKey++, area: unused[0], credits: "0", courses: "", evidence: "" }])}
+            onClick={() => setAreas((xs) => [...xs, { key: nextKey++, area: unused[0], credits: "0", courses: "", evidence: "", components: [] }])}
           >
             + 영역 추가
           </Button>

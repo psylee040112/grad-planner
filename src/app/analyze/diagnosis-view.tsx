@@ -75,7 +75,7 @@ export function DiagnosisView({ d, notes }: { d: Diagnosis; notes?: string }) {
               </tr>
             </thead>
             <tbody>
-              {d.areas.map((a) => (
+              {d.areas.flatMap((a) => [
                 <tr key={a.area} className="border-t">
                   <td className="px-3 py-1.5">{a.area}</td>
                   <td className="px-3 py-1.5">{a.required}</td>
@@ -88,8 +88,17 @@ export function DiagnosisView({ d, notes }: { d: Diagnosis; notes?: string }) {
                       <Badge variant="destructive">{a.missing_courses.length && !a.shortfall ? "필수 과목 미이수" : "부족"}</Badge>
                     )}
                   </td>
-                </tr>
-              ))}
+                </tr>,
+                ...(a.components ?? []).map((c) => (
+                  <tr key={a.area + c.label} className="text-xs text-muted-foreground">
+                    <td className="py-1 pl-7 pr-3">└ {c.label}</td>
+                    <td className="px-3 py-1">{c.required}</td>
+                    <td className="px-3 py-1">{c.earned}</td>
+                    <td className={`px-3 py-1 ${c.shortfall > 0 ? "text-destructive" : ""}`}>{c.shortfall}</td>
+                    <td className="px-3 py-1">{c.shortfall === 0 ? "충족" : "부족"}</td>
+                  </tr>
+                )),
+              ])}
               {d.total.required !== null && (
                 <tr className="border-t bg-muted/50 font-medium">
                   <td className="px-3 py-1.5">총 졸업 학점</td>

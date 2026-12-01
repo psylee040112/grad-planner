@@ -1,22 +1,89 @@
 {
   "type": "object",
   "properties": {
-    "total_credits": { "type": ["integer", "null"], "minimum": 0, "maximum": 300 },
-    "total_evidence": { "type": "string", "maxLength": 150 },
+    "total_credits": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 300
+    },
+    "total_evidence": {
+      "type": "string",
+      "maxLength": 150
+    },
     "areas": {
       "type": "array",
       "items": {
         "type": "object",
         "properties": {
-          "area": { "type": "string", "enum": ["전공필수", "전공선택", "교양필수", "교양선택", "일반선택"] },
-          "required_credits": { "type": "integer", "minimum": 0, "maximum": 200 },
-          "required_courses": { "type": "array", "items": { "type": "string" } },
-          "evidence": { "type": "string", "maxLength": 150 }
+          "area": {
+            "type": "string",
+            "enum": [
+              "전공필수",
+              "전공선택",
+              "교양필수",
+              "교양선택",
+              "일반선택"
+            ]
+          },
+          "required_credits": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 200
+          },
+          "required_courses": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "evidence": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "components": {
+            "type": "array",
+            "maxItems": 4,
+            "items": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string",
+                  "maxLength": 20
+                },
+                "credits": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 200
+                }
+              },
+              "required": [
+                "label",
+                "credits"
+              ]
+            }
+          }
         },
-        "required": ["area", "required_credits", "required_courses", "evidence"]
+        "required": [
+          "area",
+          "required_credits",
+          "required_courses",
+          "evidence",
+          "components"
+        ]
       }
     },
-    "notes": { "type": "string", "maxLength": 300 }
+    "notes": {
+      "type": "string",
+      "maxLength": 300
+    }
   },
-  "required": ["total_credits", "total_evidence", "areas", "notes"]
+  "required": [
+    "total_credits",
+    "total_evidence",
+    "areas",
+    "notes"
+  ]
 }

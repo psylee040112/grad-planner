@@ -18,6 +18,7 @@ export function mergeDuplicateAreas(req: Requirements): { requirements: Requirem
       required_credits: prev.required_credits + a.required_credits,
       required_courses: dedupe([...prev.required_courses, ...a.required_courses]),
       evidence: prev.evidence || a.evidence,
+      components: [...(prev.components ?? []), ...(a.components ?? [])],
     });
   }
   const areas = AREAS.filter((a) => map.has(a)).map((a) => map.get(a)!);

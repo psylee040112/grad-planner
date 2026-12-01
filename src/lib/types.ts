@@ -20,10 +20,16 @@ export interface TranscriptSummary {
   warnings: string[];
 }
 
-export interface AreaRequirement { area: Area; required_credits: number; required_courses: string[]; evidence: string }
+export interface Component { label: string; credits: number }
+export interface AreaRequirement { area: Area; required_credits: number; required_courses: string[]; evidence: string; components: Component[] }
 export interface Requirements { total_credits: number | null; total_evidence: string; areas: AreaRequirement[]; notes: string }
 
-export interface AreaDiagnosis { area: Area; required: number; earned: number; shortfall: number; missing_courses: string[]; met: boolean }
+export interface ComponentDiagnosis { label: string; required: number; earned: number; shortfall: number }
+export interface AreaDiagnosis {
+  area: Area; required: number; earned: number; shortfall: number; missing_courses: string[]; met: boolean;
+  /** 영역이 자료의 여러 구분을 합친 것일 때 구분별 필요·이수 (예: 전공기초 6/6 · 전공필수 6/6) */
+  components?: ComponentDiagnosis[];
+}
 export interface Diagnosis {
   areas: AreaDiagnosis[];
   total: { required: number | null; earned: number; shortfall: number; met: boolean };
