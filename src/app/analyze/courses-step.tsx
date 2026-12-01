@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { TranscriptResponse } from "@/app/api/transcript/route";
+import { AREAS, type Area } from "@/lib/constants";
 import type { CourseStatus } from "@/lib/types";
 
 const STATUS_STYLE: Record<CourseStatus, "default" | "secondary" | "destructive" | "outline"> = {
@@ -15,7 +16,22 @@ const STATUS_STYLE: Record<CourseStatus, "default" | "secondary" | "destructive"
   "제외(판독 불가)": "destructive",
 };
 
-export function CoursesStep({ data, onNext, onRestart }: { data: TranscriptResponse; onNext?: () => void; onRestart: () => void }) {
+export function CoursesStep({
+  data,
+  areaEdits,
+  onAreaChange,
+  onNext,
+  onRestart,
+  nextHint,
+}: {
+  data: TranscriptResponse;
+  areaEdits: Record<number, Area>;
+  onAreaChange: (index: number, area: Area) => void;
+  onNext?: () => void;
+  onRestart: () => void;
+  nextHint?: string;
+}) {
+  const editedCount = Object.entries(areaEdits).filter(([i, a]) => data.courses[Number(i)].area !== a).length;
   return (
     <Card>
       <CardHeader>
@@ -23,9 +39,13 @@ export function CoursesStep({ data, onNext, onRestart }: { data: TranscriptRespo
         <p className="text-sm text-muted-foreground">
           성적표에서 읽어 낸 과목입니다. 재수강 과목은 마지막 성적만, F·NP·U는 이수 학점에서 빠집니다.
         </p>
+        <p className="text-sm text-muted-foreground">
+          <b className="text-foreground">영역이 틀렸으면 직접 고쳐 주세요.</b> 성적표의 이수 구분과 비교해 보세요. 고친 내용은 AI 결과와 따로 저장됩니다.
+        </p>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         <p className="text-sm">
+          {editedCount > 0 && <Badge variant="outline" className="mr-2 border-amber-500">영역 {editedCount}건 수정함</Badge>}
           반영 학점 합계 <b>{data.earnedCredits}학점</b> · 평점 <b>{data.gpa?.toFixed(2) ?? "-"} / {data.gpaScale}</b> (
           {data.gpaSource === "printed" ? "성적표 인쇄값" : "계산값"}) · 과목 {data.courses.length}줄
         </p>
@@ -54,7 +74,21 @@ export function CoursesStep({ data, onNext, onRestart }: { data: TranscriptRespo
                   <td className="px-3 py-1.5">{c.name}</td>
                   <td className="px-3 py-1.5">{c.credits}</td>
                   <td className="px-3 py-1.5">{c.raw_category || "-"}</td>
-                  <td className="px-3 py-1.5">{c.area}</td>
+                  <td className="px-3 py-1">
+                    <select
+                      aria-label={`${c.name} 영역`}
+                      className={`h-8 rounded-md border bg-transparent px-2 text-sm ${areaEdits[i] && areaEdits[i] !== c.area ? "border-amber-500 font-medium text-foreground" : "border-input"}`}
+                      value={areaEdits[i] ?? c.area}
+                      onChange={(e) => onAreaChange(i, e.target.value as Area)}
+                    >
+                      {AREAS.map((a) => (
+                        <option key={a} value={a}>
+                          {a}
+                          {a === c.area && areaEdits[i] && areaEdits[i] !== c.area ? " (AI)" : ""}
+                        </option>
+                      ))}
+                    </select>
+                  </td>
                   <td className="px-3 py-1.5">{c.grade || "?"}</td>
                   <td className="px-3 py-1.5">
                     <Badge variant={STATUS_STYLE[c.status]}>{c.status}</Badge>
@@ -75,7 +109,7 @@ export function CoursesStep({ data, onNext, onRestart }: { data: TranscriptRespo
             처음부터 다시 분석
           </Button>
         </div>
-        {!onNext && <p className="text-xs text-muted-foreground">졸업요건 확인 단계는 준비 중입니다.</p>}
+        {nextHint && <p className="text-xs text-muted-foreground">{nextHint}</p>}
       </CardContent>
     </Card>
   );

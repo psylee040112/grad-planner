@@ -1,0 +1,77 @@
+import Ajv from "ajv";
+import { getRecord, updateRecord } from "@/lib/airtable";
+import { fail, isRecordId, SERVER } from "@/lib/api-errors";
+import { AREAS, type Area } from "@/lib/constants";
+import { evaluateCourses } from "@/lib/courses";
+import { applyAreaEdits, diagnose } from "@/lib/diagnosis";
+import { SCHEMAS } from "@/lib/prompts";
+import { checkConfirmed, requirementsEdited } from "@/lib/requirements";
+import type { CoursesResult, Diagnosis, Requirements } from "@/lib/types";
+
+// ③ 사용자가 확인·수정한 요건(+과목 영역 수정)을 별도 칸에 저장하고, 서버가 잔여 요건을 진단한다. AI 호출 없음.
+const validateReq = new Ajv({ allErrors: true }).compile(SCHEMAS.requirements);
+
+export interface ConfirmResponse {
+  diagnosis: Diagnosis;
+  requirementsEdited: boolean;
+  coursesEdited: boolean;
+}
+
+export async function POST(req: Request) {
+  const body = await req.json().catch(() => null);
+  const { recordId, requirements, courseAreaEdits = [] } = body ?? {};
+  if (!isRecordId(recordId)) return fail(400, { error: "invalid_input", message: "분석 번호가 올바르지 않습니다." });
+  if (!validateReq(requirements)) {
+    return fail(400, { error: "invalid_input", message: "요건 형식이 올바르지 않습니다. 필요 학점은 0~200 사이 정수로 넣어 주세요." });
+  }
+  const confirmed = requirements as unknown as Requirements;
+  const errors = checkConfirmed(confirmed);
+  if (errors.length) return fail(400, { error: "invalid_input", message: errors.join(" ") });
+  const edits = Array.isArray(courseAreaEdits) ? courseAreaEdits : [];
+  if (!edits.every((e) => e && Number.isInteger(e.index) && (AREAS as readonly string[]).includes(e.area))) {
+    return fail(400, { error: "invalid_input", message: "과목 영역 수정 값이 올바르지 않습니다." });
+  }
+
+  let rec;
+  try {
+    rec = await getRecord(recordId);
+  } catch {
+    return fail(404, { error: "invalid_input", message: "분석 기록을 찾지 못했습니다. 처음부터 다시 분석해 주세요." });
+  }
+  if (!rec.CoursesJson || !rec.AiRequirementsJson) {
+    return fail(409, { error: "invalid_input", message: "이수 내역이나 AI 변환 요건이 없습니다. 처음부터 다시 분석해 주세요." });
+  }
+
+  // 과목 영역 수정은 AI 원본(CoursesJson)에 서버가 적용한다 — 화면이 보낸 학점·성적은 받지 않는다
+  const aiCourses = JSON.parse(String(rec.CoursesJson)) as CoursesResult;
+  let applied;
+  try {
+    applied = applyAreaEdits(aiCourses.courses, edits as { index: number; area: Area }[]);
+  } catch (e) {
+    return fail(400, { error: "invalid_input", message: e instanceof Error ? e.message : "과목 영역 수정 값이 올바르지 않습니다." });
+  }
+  const confirmedCourses: CoursesResult = { ...aiCourses, courses: applied.courses };
+  const evaluated = evaluateCourses(confirmedCourses);
+  const diagnosis = diagnose(evaluated.courses, confirmed);
+  const reqEdited = requirementsEdited(JSON.parse(String(rec.AiRequirementsJson)), confirmed);
+
+  try {
+    await updateRecord(recordId, {
+      ConfirmedRequirementsJson: JSON.stringify(confirmed),
+      RequirementsEdited: reqEdited,
+      ConfirmedCoursesJson: applied.changed ? JSON.stringify(confirmedCourses) : null,
+      CoursesEdited: applied.changed > 0,
+      EarnedCredits: evaluated.earnedCredits,
+      ConfirmedAt: new Date().toISOString(),
+      DiagnosisJson: JSON.stringify(diagnosis),
+      AllMet: diagnosis.all_met,
+      TotalShortfall: diagnosis.total.shortfall,
+      Status: "confirmed",
+      ErrorMessage: null,
+    });
+  } catch (e) {
+    console.error("[confirm] airtable", e);
+    return fail(502, SERVER);
+  }
+  return Response.json({ diagnosis, requirementsEdited: reqEdited, coursesEdited: applied.changed > 0 } satisfies ConfirmResponse);
+}

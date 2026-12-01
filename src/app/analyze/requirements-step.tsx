@@ -1,0 +1,170 @@
+"use client";
+
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { AREAS, type Area } from "@/lib/constants";
+import type { Requirements } from "@/lib/types";
+
+interface AreaDraft {
+  key: number;
+  area: Area;
+  credits: string;
+  courses: string;
+  evidence: string;
+}
+
+const SELECT = "h-9 w-full rounded-md border border-input bg-transparent px-2 text-sm";
+let nextKey = 1;
+
+function toDraft(r: Requirements) {
+  return {
+    total: r.total_credits === null ? "" : String(r.total_credits),
+    areas: r.areas.map((a) => ({
+      key: nextKey++,
+      area: a.area,
+      credits: String(a.required_credits),
+      courses: a.required_courses.join(", "),
+      evidence: a.evidence,
+    })),
+  };
+}
+
+/** 화면 입력 → 요건 데이터. 오류가 있으면 문구 반환 */
+function fromDraft(total: string, areas: AreaDraft[], base: Requirements): Requirements | string {
+  if (total.trim() && !/^\d+$/.test(total.trim())) return "총 졸업 학점은 정수로 넣어 주세요.";
+  const seen = new Set<Area>();
+  for (const a of areas) {
+    if (seen.has(a.area)) return "같은 영역이 두 번 들어 있습니다. 하나로 합쳐 주세요.";
+    seen.add(a.area);
+    if (!/^\d+$/.test(a.credits.trim()) || Number(a.credits) > 200) return `'${a.area}'의 필요 학점을 0~200 사이 정수로 넣어 주세요.`;
+  }
+  return {
+    total_credits: total.trim() ? Number(total) : null,
+    total_evidence: base.total_evidence,
+    notes: base.notes,
+    areas: areas.map((a) => ({
+      area: a.area,
+      required_credits: Number(a.credits),
+      required_courses: a.courses.split(/[,，\n]/).map((s) => s.trim()).filter(Boolean),
+      evidence: a.evidence.slice(0, 150),
+    })),
+  };
+}
+
+export function RequirementsStep({
+  ai,
+  initial,
+  warnings,
+  busy,
+  onBack,
+  onConfirm,
+}: {
+  ai: Requirements;
+  /** 이전에 확정한 값이 있으면 그것으로 시작 (뒤로 가도 수정 내용 유지) */
+  initial?: Requirements | null;
+  warnings: string[];
+  busy: string | null;
+  onBack: () => void;
+  onConfirm: (r: Requirements) => void;
+}) {
+  const [draft] = useState(() => toDraft(initial ?? ai));
+  const [total, setTotal] = useState(draft.total);
+  const [areas, setAreas] = useState<AreaDraft[]>(draft.areas);
+  const [error, setError] = useState<string | null>(null);
+  const unused = AREAS.filter((a) => !areas.some((x) => x.area === a));
+
+  const update = (key: number, patch: Partial<AreaDraft>) => {
+    setAreas((xs) => xs.map((x) => (x.key === key ? { ...x, ...patch } : x)));
+    setError(null);
+  };
+
+  function submit() {
+    const r = fromDraft(total, areas, ai);
+    if (typeof r === "string") return setError(r);
+    if (r.areas.length === 0 && r.total_credits === null) return setError("요건을 하나 이상 넣어 주세요.");
+    onConfirm(r);
+  }
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>AI가 정리한 졸업요건 — 확인하고 고쳐 주세요</CardTitle>
+        <p className="text-sm text-muted-foreground">
+          각 요건 아래 회색 글씨가 안내 자료에서 찾은 근거 문장입니다. 근거와 숫자가 다르면 직접 고치세요. 수정한 내용은 AI 변환본과 따로
+          저장됩니다.
+        </p>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-4">
+        {(ai.notes || warnings.length > 0) && (
+          <div className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-100">
+            {ai.notes && <p>이 형식에 담기지 않은 조건: {ai.notes}</p>}
+            {warnings.map((w) => (
+              <p key={w}>⚠️ {w}</p>
+            ))}
+          </div>
+        )}
+
+        <div className="flex flex-col gap-1.5 rounded-md border p-3">
+          <Label htmlFor="total">총 졸업 학점</Label>
+          <Input id="total" inputMode="numeric" className="w-32" value={total} placeholder="없으면 비움" onChange={(e) => setTotal(e.target.value)} />
+          <p className="text-xs text-muted-foreground">근거: {ai.total_evidence || "(안내 자료에서 찾지 못함)"}</p>
+        </div>
+
+        {areas.map((a) => (
+          <div key={a.key} className="grid gap-3 rounded-md border p-3 sm:grid-cols-[140px_110px_1fr_auto] sm:items-end">
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor={`area-${a.key}`}>영역</Label>
+              <select id={`area-${a.key}`} className={SELECT} value={a.area} onChange={(e) => update(a.key, { area: e.target.value as Area })}>
+                {AREAS.map((x) => (
+                  <option key={x} value={x}>
+                    {x}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor={`cr-${a.key}`}>필요 학점</Label>
+              <Input id={`cr-${a.key}`} inputMode="numeric" value={a.credits} onChange={(e) => update(a.key, { credits: e.target.value })} />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor={`co-${a.key}`}>필수 과목 (쉼표로 구분)</Label>
+              <Input id={`co-${a.key}`} value={a.courses} placeholder="없으면 비움" onChange={(e) => update(a.key, { courses: e.target.value })} />
+            </div>
+            <Button variant="ghost" size="sm" onClick={() => setAreas((xs) => xs.filter((x) => x.key !== a.key))}>
+              삭제
+            </Button>
+            <p className="text-xs text-muted-foreground sm:col-span-4">근거: {a.evidence || "(직접 추가한 요건)"}</p>
+          </div>
+        ))}
+
+        {unused.length > 0 && (
+          <Button
+            variant="outline"
+            size="sm"
+            className="self-start"
+            onClick={() => setAreas((xs) => [...xs, { key: nextKey++, area: unused[0], credits: "0", courses: "", evidence: "" }])}
+          >
+            + 영역 추가
+          </Button>
+        )}
+
+        {error && (
+          <p className="text-sm text-destructive" role="alert">
+            {error}
+          </p>
+        )}
+        <div className="flex flex-wrap gap-2">
+          <Button onClick={submit} disabled={!!busy}>
+            {busy ?? "요건 확정하고 진단 보기"}
+          </Button>
+          <Button variant="outline" onClick={onBack} disabled={!!busy}>
+            이전: 이수 내역
+          </Button>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}

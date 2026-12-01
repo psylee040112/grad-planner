@@ -5,7 +5,8 @@ import { env } from "@/lib/env";
 import { GeminiError, generateJson } from "@/lib/gemini";
 import { normalizeMajor, normalizeSchool, validateBasic, validateFile, type BasicInput } from "@/lib/input";
 import { loadPrompt, SCHEMAS } from "@/lib/prompts";
-import type { ApiError, CoursesResult, TranscriptSummary } from "@/lib/types";
+import { fail } from "@/lib/api-errors";
+import type { CoursesResult, TranscriptSummary } from "@/lib/types";
 
 // ① 성적표 → 이수 내역 추출 → 서버 판정 → Airtable 새 행.
 // 성적표 파일은 메모리에서만 쓰고 어디에도 저장하지 않는다. 자동 재시도 없음.
@@ -16,7 +17,6 @@ export interface TranscriptResponse extends TranscriptSummary {
   analysisId: string;
 }
 
-const fail = (status: number, body: ApiError) => Response.json(body, { status });
 
 export async function POST(req: Request) {
   let form: FormData;

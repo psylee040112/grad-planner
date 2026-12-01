@@ -27,6 +27,8 @@ const FIELDS = [
   check("StatsConsent", "학점 통계 제공 동의 (사용자)"),
   select("RequirementsSource", ["file", "text"], "졸업요건 자료 형태 (서버)"),
   long("CoursesJson", "이수 내역 — Gemini 추출"),
+  long("ConfirmedCoursesJson", "이수 내역 — 사용자가 영역을 수정한 확정본 (수정 없으면 빈칸)"),
+  check("CoursesEdited", "사용자가 과목 영역을 수정했는지"),
   num("CourseCount", 0, "과목 수 (서버)"),
   num("EarnedCredits", 1, "총 이수 학점 (서버 계산)"),
   num("Gpa", 2, "평점 (성적표 인쇄값 우선, 서버)"),
