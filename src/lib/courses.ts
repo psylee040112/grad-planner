@@ -75,7 +75,19 @@ export function evaluateCourses(result: CoursesResult): TranscriptSummary {
   if (result.printed_total_credits !== null && Math.abs(result.printed_total_credits - earnedCredits) > 0.01) {
     warnings.push(`성적표의 취득학점(${result.printed_total_credits})과 계산한 이수 학점(${earnedCredits})이 다릅니다. 과목 목록을 확인해 주세요.`);
   }
-  return { courses: evaluated, earnedCredits, gpa, gpaScale, gpaSource, warnings };
+  return { courses: evaluated, earnedCredits, gpa, gpaScale, gpaSource, warnings, detectedTrack: detectTrack(result) };
+}
+
+const TRACKS = ["복수전공", "부전공", "연합전공", "연계전공", "교직", "심화전공"] as const;
+
+/** 성적표 머리의 다중전공 표시를 우선 쓰고, 없으면 과목 이수 구분(예: '부전공' 과목)으로 추정한다 */
+export function detectTrack(result: CoursesResult): string | null {
+  if (result.declared_track) return result.declared_track;
+  for (const t of TRACKS) {
+    const key = t === "교직" ? "교직" : t;
+    if (result.courses.some((c) => c.raw_category.replace(/\s+/g, "").includes(key))) return t;
+  }
+  return null;
 }
 
 function statusOf(c: Course, isLatest: boolean): CourseStatus {

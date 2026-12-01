@@ -48,6 +48,7 @@ export function CoursesStep({
           {editedCount > 0 && <Badge variant="outline" className="mr-2 border-amber-500">영역 {editedCount}건 수정함</Badge>}
           반영 학점 합계 <b>{data.earnedCredits}학점</b> · 평점 <b>{data.gpa?.toFixed(2) ?? "-"} / {data.gpaScale}</b> (
           {data.gpaSource === "printed" ? "성적표 인쇄값" : "계산값"}) · 과목 {data.courses.length}줄
+          {data.detectedTrack && <> · 다중전공: <b>{data.detectedTrack}</b></>}
         </p>
         {data.warnings.length > 0 && (
           <ul className="list-disc rounded-md bg-amber-50 py-2 pl-8 pr-3 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-100">

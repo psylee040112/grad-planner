@@ -61,6 +61,7 @@ function fromDraft(total: string, areas: AreaDraft[], base: Requirements): Requi
 export function RequirementsStep({
   ai,
   initial,
+  detectedTrack,
   warnings,
   busy,
   onBack,
@@ -69,6 +70,8 @@ export function RequirementsStep({
   ai: Requirements;
   /** 이전에 확정한 값이 있으면 그것으로 시작 (뒤로 가도 수정 내용 유지) */
   initial?: Requirements | null;
+  /** 성적표에서 확인한 다중전공 종류 → 같은 이름의 택일 요건을 미리 고른다 */
+  detectedTrack?: string | null;
   warnings: string[];
   busy: string | null;
   onBack: () => void;
@@ -79,7 +82,8 @@ export function RequirementsStep({
   const [areas, setAreas] = useState<AreaDraft[]>(draft.areas);
   const [error, setError] = useState<string | null>(null);
   const tracks = ai.tracks ?? [];
-  const [track, setTrack] = useState<string>(initial?.selected_track ?? "");
+  const autoTrack = detectedTrack ? (tracks.find((t) => t.name === detectedTrack || t.name.includes(detectedTrack))?.name ?? "") : "";
+  const [track, setTrack] = useState<string>(initial ? (initial.selected_track ?? "") : autoTrack);
   const unused = AREAS.filter((a) => !areas.some((x) => x.area === a));
 
   const update = (key: number, patch: Partial<AreaDraft>) => {
@@ -171,6 +175,16 @@ export function RequirementsStep({
             <p className="text-xs text-muted-foreground">
               안내 자료에 &ldquo;이 중 하나를 이수&rdquo;로 적힌 요건입니다. 본인이 하는 것을 고르면 그 학점이 진단에 더해집니다.
             </p>
+            {autoTrack && (
+              <p className="text-xs font-medium text-sky-800 dark:text-sky-200">
+                성적표에 &lsquo;{detectedTrack}&rsquo;로 표시되어 있어 미리 골랐습니다. 다르면 바꿔 주세요.
+              </p>
+            )}
+            {detectedTrack && !autoTrack && (
+              <p className="text-xs text-amber-700 dark:text-amber-300">
+                성적표에는 &lsquo;{detectedTrack}&rsquo;로 표시되어 있지만 안내 자료의 선택지에서 찾지 못했습니다. 직접 골라 주세요.
+              </p>
+            )}
             <div className="flex flex-wrap gap-x-4 gap-y-2">
               {[...tracks.map((t) => ({ v: t.name, label: `${t.name} ${t.credits}학점`, sub: `${t.area}에 더함` })), { v: "", label: "선택 안 함", sub: "진단에 넣지 않음" }].map((o) => (
                 <label key={o.v || "none"} className="flex cursor-pointer items-start gap-2 text-sm">

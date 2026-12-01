@@ -25,6 +25,28 @@ export function mergeDuplicateAreas(req: Requirements): { requirements: Requirem
   return { requirements: { ...req, areas }, warnings };
 }
 
+/**
+ * 학점 합 검산: 영역 합 + (택일 요건 하나) = 총 졸업 학점인지. 맞지 않으면 화면에 보일 경고 문구.
+ * 택일 요건이 없으면 영역 합이 총 학점보다 클 때만 경고(영역에 안 잡힌 자유 학점은 정상).
+ */
+export function checkTotals(req: Requirements, selectedTrack?: string | null): string | null {
+  if (req.total_credits === null) return null;
+  const sum = req.areas.reduce((s, a) => s + a.required_credits, 0);
+  const tracks = req.tracks ?? [];
+  if (tracks.length === 0) {
+    return sum > req.total_credits ? `영역별 학점 합(${sum})이 총 졸업 학점(${req.total_credits})보다 큽니다. 겹쳐 더한 구분이 없는지 확인해 주세요.` : null;
+  }
+  const chosen = selectedTrack ? tracks.find((t) => t.name === selectedTrack) : undefined;
+  // 학점이 고정된 택일(예: 심화전공 21, 부전공 21)로 맞는지 본다. 범위형(복수전공 45~)은 최솟값이라 합이 넘어도 정상
+  const total = req.total_credits;
+  const candidates = chosen ? [chosen] : tracks;
+  if (candidates.some((t) => sum + t.credits === total || (t.credits >= total - sum && t === chosen))) return null;
+  // 안내 자료에 먼저 적힌 것(대개 기본값, 예: 심화전공)으로 설명한다
+  const base = chosen ?? tracks[0];
+  const diff = total - (sum + base.credits);
+  return `영역 합(${sum}) + ${base.name}(${base.credits}) = ${sum + base.credits}학점으로, 총 졸업 학점(${total})과 ${Math.abs(diff)}학점 ${diff > 0 ? "모자랍니다" : "넘칩니다"}. AI가 구분을 빠뜨렸거나 겹쳐 더했을 수 있으니 근거와 안내 자료를 확인해 주세요.`;
+}
+
 /** 사용자 확정본 검증(스키마 검사 뒤 추가 규칙). 오류 문구 배열 반환 */
 export function checkConfirmed(req: Requirements): string[] {
   const errors: string[] = [];

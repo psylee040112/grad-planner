@@ -4,7 +4,7 @@ import { LIMITS } from "@/lib/constants";
 import { generateJson } from "@/lib/gemini";
 import { validateFile } from "@/lib/input";
 import { loadPrompt, SCHEMAS } from "@/lib/prompts";
-import { mergeDuplicateAreas } from "@/lib/requirements";
+import { checkTotals, mergeDuplicateAreas } from "@/lib/requirements";
 import type { Requirements } from "@/lib/types";
 
 // ③ 졸업요건 안내 자료(파일 또는 텍스트) → AI 변환본 → AiRequirementsJson. 원문은 저장하지 않는다. 자동 재시도 없음.
@@ -62,6 +62,8 @@ export async function POST(req: Request) {
   }
 
   const { requirements, warnings } = mergeDuplicateAreas(ai);
+  const totalsWarning = checkTotals(requirements);
+  if (totalsWarning) warnings.push(totalsWarning);
   if (requirements.areas.length === 0 && requirements.total_credits === null) {
     await updateRecord(recordId, { Status: "error", ErrorMessage: "[requirements] 요건 0건" }).catch(() => {});
     return fail(422, { error: "no_requirements", message: "안내 자료에서 졸업요건을 찾지 못했습니다. 졸업요건이 적힌 부분을 텍스트로 붙여 넣어 보세요." });

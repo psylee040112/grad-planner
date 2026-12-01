@@ -154,7 +154,7 @@ export function AnalyzeWizard() {
         />
       )}
       {stage === "requirements" && reqs && (
-        <RequirementsStep ai={reqs.requirements} initial={lastConfirmed} warnings={reqs.warnings} busy={busy} onBack={() => setStage("courses")} onConfirm={confirm} />
+        <RequirementsStep ai={reqs.requirements} initial={lastConfirmed} detectedTrack={transcript?.detectedTrack} warnings={reqs.warnings} busy={busy} onBack={() => setStage("courses")} onConfirm={confirm} />
       )}
       {stage === "confirmed" && confirmed && (
         <div className="flex flex-col gap-4">

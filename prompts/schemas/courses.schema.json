@@ -6,19 +6,108 @@
       "items": {
         "type": "object",
         "properties": {
-          "name": { "type": "string" },
-          "credits": { "type": "number", "minimum": 0, "maximum": 30 },
-          "raw_category": { "type": "string" },
-          "area": { "type": "string", "enum": ["전공필수", "전공선택", "교양필수", "교양선택", "일반선택"] },
-          "grade": { "type": "string", "enum": ["A+", "A0", "A-", "B+", "B0", "B-", "C+", "C0", "C-", "D+", "D0", "D-", "F", "P", "NP", "U", ""] },
-          "term": { "type": "string" }
+          "name": {
+            "type": "string"
+          },
+          "credits": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 30
+          },
+          "raw_category": {
+            "type": "string"
+          },
+          "area": {
+            "type": "string",
+            "enum": [
+              "전공필수",
+              "전공선택",
+              "교양필수",
+              "교양선택",
+              "일반선택"
+            ]
+          },
+          "grade": {
+            "type": "string",
+            "enum": [
+              "A+",
+              "A0",
+              "A-",
+              "B+",
+              "B0",
+              "B-",
+              "C+",
+              "C0",
+              "C-",
+              "D+",
+              "D0",
+              "D-",
+              "F",
+              "P",
+              "NP",
+              "U",
+              ""
+            ]
+          },
+          "term": {
+            "type": "string"
+          }
         },
-        "required": ["name", "credits", "raw_category", "area", "grade", "term"]
+        "required": [
+          "name",
+          "credits",
+          "raw_category",
+          "area",
+          "grade",
+          "term"
+        ]
       }
     },
-    "printed_gpa": { "type": ["number", "null"], "minimum": 0, "maximum": 4.5 },
-    "gpa_scale": { "type": ["number", "null"], "enum": [4.5, 4.3, 4.0, null] },
-    "printed_total_credits": { "type": ["number", "null"], "minimum": 0 }
+    "printed_gpa": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 4.5
+    },
+    "gpa_scale": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "enum": [
+        4.5,
+        4.3,
+        4.0,
+        null
+      ]
+    },
+    "printed_total_credits": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "declared_track": {
+      "type": "string",
+      "enum": [
+        "",
+        "심화전공",
+        "복수전공",
+        "부전공",
+        "연합전공",
+        "연계전공",
+        "교직"
+      ]
+    }
   },
-  "required": ["courses", "printed_gpa", "gpa_scale", "printed_total_credits"]
+  "required": [
+    "courses",
+    "printed_gpa",
+    "gpa_scale",
+    "printed_total_credits",
+    "declared_track"
+  ]
 }

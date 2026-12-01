@@ -6,7 +6,7 @@ export const GRADES = ["A+", "A0", "A-", "B+", "B0", "B-", "C+", "C0", "C-", "D+
 export type Grade = (typeof GRADES)[number];
 
 export interface Course { name: string; credits: number; raw_category: string; area: Area; grade: Grade; term: string }
-export interface CoursesResult { courses: Course[]; printed_gpa: number | null; gpa_scale: 4.5 | 4.3 | 4.0 | null; printed_total_credits: number | null }
+export interface CoursesResult { courses: Course[]; printed_gpa: number | null; gpa_scale: 4.5 | 4.3 | 4.0 | null; printed_total_credits: number | null; declared_track?: string }
 
 export type CourseStatus = "반영" | "제외(재수강 이전)" | "제외(F)" | "제외(NP)" | "평점 제외(P)" | "제외(판독 불가)";
 export interface EvaluatedCourse extends Course { status: CourseStatus }
@@ -18,6 +18,8 @@ export interface TranscriptSummary {
   gpaScale: 4.5 | 4.3 | 4.0;
   gpaSource: "printed" | "computed";
   warnings: string[];
+  /** 성적표에서 확인한 다중전공 종류(예: "부전공"). 머리 표시 우선, 없으면 과목 이수 구분으로 추정. 없으면 null */
+  detectedTrack: string | null;
 }
 
 export interface Component { label: string; credits: number }
