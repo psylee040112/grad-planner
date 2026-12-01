@@ -100,33 +100,54 @@ export function StatsBoard() {
   );
 }
 
+function CollegeSection({ c }: { c: StatsResponse["schools"][number]["colleges"][number] }) {
+  if (c.college.hidden) return <Group g={c.college} />;
+  return (
+    <section className="flex flex-col gap-3 rounded-lg border p-4">
+      <h3 className="text-base font-semibold">{c.college.name}</h3>
+      <Group g={c.college} />
+      <div className="flex flex-col gap-2">
+        <p className="text-sm font-medium">학과별</p>
+        <div className="grid gap-2 sm:grid-cols-2">
+          {c.majors.map((m) => (
+            <Group key={m.name} g={m} small />
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export function StatsView({ data }: { data: StatsResponse }) {
   const shown = data.schools.filter((s) => !s.school.hidden);
   const hidden = data.schools.filter((s) => s.school.hidden);
   return (
     <>
       {shown.length === 0 && <p className="text-sm text-muted-foreground">아직 공개할 수 있는 통계가 없습니다.</p>}
-      {shown.map(({ school, majors }) => (
+      {shown.map(({ school, colleges }) => (
         <Card key={school.name}>
           <CardHeader>
             <CardTitle>{school.name}</CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
             <Group g={school} />
-            <div className="flex flex-col gap-2">
-              <p className="text-sm font-medium">학과별</p>
+            <p className="text-sm font-medium">단과대학별</p>
+            {colleges.filter((c) => !c.college.hidden).map((c) => (
+              <CollegeSection key={c.college.name} c={c} />
+            ))}
+            {colleges.some((c) => c.college.hidden) && (
               <div className="grid gap-2 sm:grid-cols-2">
-                {majors.map((m) => (
-                  <Group key={m.name} g={m} small />
+                {colleges.filter((c) => c.college.hidden).map((c) => (
+                  <CollegeSection key={c.college.name} c={c} />
                 ))}
               </div>
-            </div>
+            )}
           </CardContent>
         </Card>
       ))}
       {hidden.length > 0 && (
         <div className="flex flex-col gap-2">
-          <p className="text-sm font-medium">표본이 적어 공개하지 않는 학교</p>
+          <p className="text-sm font-medium">표본이 적어 공개하지 않는 대학교</p>
           <div className="grid gap-2 sm:grid-cols-2">
             {hidden.map(({ school }) => (
               <Group key={school.name} g={school} />

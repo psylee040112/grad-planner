@@ -1,0 +1,6 @@
+{
+  "_설명": "대학교 목록. 다른 대학을 열려면 그 대학의 단과대학·학과 파일(예: xxx-departments.json)을 만들고 여기에 한 줄 추가한 뒤 src/lib/departments.ts의 REGISTRY에 연결한다.",
+  "universities": [
+    { "name": "부산대학교", "departmentsFile": "pnu-departments.json" }
+  ]
+}
