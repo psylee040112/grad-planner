@@ -128,3 +128,12 @@
     @apply font-sans;
   }
 }
+/* 차트 색 (dataviz 기본 팔레트 slot 1 — 검증된 값). 단일 계열이라 범례 없음 */
+:root {
+  --viz-series-1: #257de0;
+  --viz-surface: #ffffff;
+}
+.dark {
+  --viz-series-1: #338ced;
+  --viz-surface: #191919;
+}

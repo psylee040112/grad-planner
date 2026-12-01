@@ -50,3 +50,21 @@ export async function getRecord(id: string): Promise<AirtableFields> {
   if (!res.ok) throw new Error(`Airtable 조회 실패 HTTP ${res.status}`);
   return body.fields as AirtableFields;
 }
+
+/** 조건에 맞는 모든 행 (100건씩 페이지). 필요한 필드만 읽는다 */
+export async function listRecords(opts: { filterByFormula: string; fields: string[] }): Promise<AirtableFields[]> {
+  const out: AirtableFields[] = [];
+  let offset: string | undefined;
+  for (let page = 0; page < 50; page++) {
+    const q = new URLSearchParams({ filterByFormula: opts.filterByFormula, pageSize: "100" });
+    for (const f of opts.fields) q.append("fields[]", f);
+    if (offset) q.set("offset", offset);
+    const res = await airtableFetch(`?${q}`);
+    const body = await res.json().catch(() => null);
+    if (!res.ok) throw new Error(`Airtable 목록 실패 HTTP ${res.status}`);
+    out.push(...body.records.map((r: { fields: AirtableFields }) => r.fields));
+    offset = body.offset;
+    if (!offset) break;
+  }
+  return out;
+}
