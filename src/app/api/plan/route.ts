@@ -1,7 +1,8 @@
 import { getRecord, updateRecord } from "@/lib/airtable";
 import { fail, geminiFailure, isRecordId, SERVER } from "@/lib/api-errors";
 import { generateJson } from "@/lib/gemini";
-import { checkPlan, planPromptVars, type PlanCheck, type PlanContext } from "@/lib/plan";
+import { checkPlan, composePlan, futureSemesters, planPromptVars, targetDiagnosis, type PlanCheck, type PlanContext } from "@/lib/plan";
+import { parseCurrentCourses } from "@/lib/input";
 import { loadPrompt, SCHEMAS } from "@/lib/prompts";
 import type { Diagnosis, Plan } from "@/lib/types";
 
@@ -31,17 +32,23 @@ export async function POST(req: Request) {
     remainingSemesters: Number(rec.RemainingSemesters),
     maxCreditsPerSemester: Number(rec.MaxCreditsPerSemester),
     diagnosis: JSON.parse(String(rec.DiagnosisJson)) as Diagnosis,
+    current: parseCurrentCourses(rec.CurrentCoursesJson ? JSON.parse(String(rec.CurrentCoursesJson)) : undefined).courses,
   };
   if (ctx.diagnosis.all_met) return fail(409, { error: "invalid_input", message: "모든 요건을 충족해 수강 계획이 필요하지 않습니다." });
+  if (targetDiagnosis(ctx).all_met) return fail(409, { error: "invalid_input", message: "이번 학기 수강 중인 과목을 모두 이수하면 요건을 충족해 수강 계획이 필요하지 않습니다." });
 
-  let plan: Plan;
-  try {
-    plan = await generateJson<Plan>({ prompt: loadPrompt("plan", planPromptVars(ctx)), schema: SCHEMAS.plan });
-  } catch (e) {
-    return geminiFailure(e, "plan", recordId);
+  // 이번 학기는 서버가 입력한 과목으로 채우고, AI는 다음 학기부터만 만든다(다음 학기가 없으면 호출하지 않음)
+  let ai: Plan | null = null;
+  if (futureSemesters(ctx) > 0) {
+    try {
+      ai = await generateJson<Plan>({ prompt: loadPrompt("plan", planPromptVars(ctx)), schema: SCHEMAS.plan });
+    } catch (e) {
+      return geminiFailure(e, "plan", recordId);
+    }
   }
 
-  const check = checkPlan(plan, ctx);
+  const check = checkPlan(ai, ctx);
+  const plan = composePlan(ai, ctx);
   try {
     await updateRecord(recordId, { AiPlanJson: JSON.stringify(plan), PlanValid: check.valid, Status: "planned", ErrorMessage: null });
   } catch (e) {

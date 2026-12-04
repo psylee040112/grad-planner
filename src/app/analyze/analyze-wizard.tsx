@@ -9,7 +9,7 @@ import type { TranscriptResponse } from "@/app/api/transcript/route";
 import type { RequirementsResponse } from "@/app/api/requirements/route";
 import type { ConfirmResponse } from "@/app/api/requirements/confirm/route";
 import type { Area } from "@/lib/constants";
-import type { AnalyzeInput } from "@/lib/input";
+import { parseCurrentCourses, type AnalyzeInput } from "@/lib/input";
 import type { Requirements } from "@/lib/types";
 import { StepIndicator } from "./step-indicator";
 import { InputForm } from "./input-form";
@@ -45,6 +45,7 @@ export function AnalyzeWizard() {
     const fd = new FormData();
     for (const k of ["school", "college", "major", "majorCustom", "admissionYear", "remainingSemesters", "maxCreditsPerSemester"] as const) fd.set(k, v[k]);
     fd.set("statsConsent", String(v.statsConsent));
+    fd.set("currentCourses", JSON.stringify(parseCurrentCourses(v.currentCourses).courses));
     fd.set("transcript", v.transcript!);
     try {
       const res = await postApi<TranscriptResponse>("/api/transcript", fd);
@@ -162,12 +163,18 @@ export function AnalyzeWizard() {
           <p className="text-xs text-muted-foreground">
             요건 수정 {confirmed.requirementsEdited ? "있음" : "없음"} · 과목 영역 수정 {confirmed.coursesEdited ? "있음" : "없음"}
           </p>
+          {!confirmed.diagnosis.all_met && confirmed.diagnosis.with_current?.diagnosis.all_met && (
+            <p className="rounded-md bg-emerald-50 px-3 py-2 text-sm text-emerald-900 dark:bg-emerald-950 dark:text-emerald-100">
+              이번 학기 수강 중인 과목을 모두 이수하면 입력한 요건을 충족합니다. 다음 학기 수강 계획은 필요하지 않습니다.
+            </p>
+          )}
           {!confirmed.diagnosis.all_met &&
+            !confirmed.diagnosis.with_current?.diagnosis.all_met &&
             (plan ? (
               <PlanView data={plan} maxCredits={Number(input?.maxCreditsPerSemester)} busy={busy} onRegenerate={makePlan} />
             ) : (
               <Button className="self-start" onClick={makePlan} disabled={!!busy}>
-                {busy ?? `남은 ${input?.remainingSemesters}학기 수강 계획 만들기`}
+                {busy ?? `수강 계획 만들기 (이번 학기 포함 ${input?.remainingSemesters}학기)`}
               </Button>
             ))}
           <div className="flex flex-wrap gap-2">

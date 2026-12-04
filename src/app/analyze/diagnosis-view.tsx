@@ -15,6 +15,13 @@ export function DiagnosisView({ d, notes, track }: { d: Diagnosis; notes?: strin
   const parts = breakdown(d, track);
   const areaSum = d.areas.reduce((s, a) => s + a.shortfall, 0);
   const missing = d.areas.flatMap((a) => a.missing_courses.map((c) => ({ area: a.area, course: c })));
+  // 이번 학기 수강 중 과목(이수 예정)을 입력했을 때만
+  const wc = d.with_current;
+  const after = wc?.diagnosis;
+  const afterOf = (area: string) => after?.areas.find((x) => x.area === area);
+  const inProgress = (area: string) => Math.round((wc?.courses.filter((c) => c.area === area).reduce((s, c) => s + c.credits, 0) ?? 0) * 10) / 10;
+  const takingNow = (course: string) => !!after && !after.areas.some((a) => a.missing_courses.includes(course));
+  const cols = wc ? ["영역", "필요 학점", "이수 학점", "부족 학점", "이수 예정", "반영 후 부족", "상태"] : ["영역", "필요 학점", "이수 학점", "부족 학점", "상태"];
 
   return (
     <Card>
@@ -64,14 +71,30 @@ export function DiagnosisView({ d, notes, track }: { d: Diagnosis; notes?: strin
                 영역 무관 {d.free_shortfall}학점: 영역 요건을 모두 채워도 총 졸업 학점에 모자라는 만큼입니다. 어느 영역 과목으로 채워도 됩니다.
               </p>
             )}
+            {wc && after && (
+              <p className="text-sm">
+                이번 학기 수강 중인 <b>{wc.credits}학점</b>을 모두 이수하면{" "}
+                {after.all_met ? (
+                  <b className="text-emerald-700 dark:text-emerald-300">입력한 요건을 모두 충족합니다.</b>
+                ) : after.total.required !== null ? (
+                  <>
+                    <b>{after.total.shortfall}학점</b>이 남습니다.
+                  </>
+                ) : (
+                  <>
+                    영역별로 <b>{after.areas.reduce((s, a) => s + a.shortfall, 0)}학점</b>이 남습니다.
+                  </>
+                )}
+              </p>
+            )}
           </div>
         )}
 
         <div className="overflow-x-auto rounded-md border">
-          <table className="w-full min-w-[480px] text-sm">
+          <table className={`w-full text-sm ${wc ? "min-w-[640px]" : "min-w-[480px]"}`}>
             <thead className="bg-muted text-left">
               <tr>
-                {["영역", "필요 학점", "이수 학점", "부족 학점", "상태"].map((h) => (
+                {cols.map((h) => (
                   <th key={h} className="px-3 py-2 font-medium">
                     {h}
                   </th>
@@ -85,6 +108,12 @@ export function DiagnosisView({ d, notes, track }: { d: Diagnosis; notes?: strin
                   <td className="px-3 py-1.5">{a.required}</td>
                   <td className="px-3 py-1.5">{a.earned}</td>
                   <td className={`px-3 py-1.5 ${a.shortfall > 0 ? "font-semibold text-destructive" : ""}`}>{a.shortfall}</td>
+                  {wc && (
+                    <>
+                      <td className="px-3 py-1.5 text-sky-700 dark:text-sky-300">{inProgress(a.area) ? `+${inProgress(a.area)}` : "-"}</td>
+                      <td className={`px-3 py-1.5 ${(afterOf(a.area)?.shortfall ?? 0) > 0 ? "font-semibold text-destructive" : ""}`}>{afterOf(a.area)?.shortfall ?? "-"}</td>
+                    </>
+                  )}
                   <td className="px-3 py-1.5">
                     {a.met ? (
                       <Badge className="bg-emerald-600 text-white">충족</Badge>
@@ -99,6 +128,12 @@ export function DiagnosisView({ d, notes, track }: { d: Diagnosis; notes?: strin
                     <td className="px-3 py-1">{c.required}</td>
                     <td className="px-3 py-1">{c.earned}</td>
                     <td className={`px-3 py-1 ${c.shortfall > 0 ? "text-destructive" : ""}`}>{c.shortfall}</td>
+                    {wc && (
+                      <>
+                        <td className="px-3 py-1" />
+                        <td className="px-3 py-1" />
+                      </>
+                    )}
                     <td className="px-3 py-1">{c.shortfall === 0 ? "충족" : "부족"}</td>
                   </tr>
                 )),
@@ -109,6 +144,12 @@ export function DiagnosisView({ d, notes, track }: { d: Diagnosis; notes?: strin
                   <td className="px-3 py-1.5">{d.total.required}</td>
                   <td className="px-3 py-1.5">{d.total.earned}</td>
                   <td className={`px-3 py-1.5 ${d.total.shortfall > 0 ? "text-destructive" : ""}`}>{d.total.shortfall}</td>
+                  {wc && after && (
+                    <>
+                      <td className="px-3 py-1.5 text-sky-700 dark:text-sky-300">+{wc.credits}</td>
+                      <td className={`px-3 py-1.5 ${after.total.shortfall > 0 ? "text-destructive" : ""}`}>{after.total.shortfall}</td>
+                    </>
+                  )}
                   <td className="px-3 py-1.5">
                     {d.total.met ? <Badge className="bg-emerald-600 text-white">충족</Badge> : <Badge variant="destructive">부족</Badge>}
                   </td>
@@ -128,6 +169,22 @@ export function DiagnosisView({ d, notes, track }: { d: Diagnosis; notes?: strin
           </p>
         )}
 
+        {wc && (
+          <div className="text-sm">
+            <p className="font-medium">
+              이번 학기 수강 중 <span className="font-normal text-muted-foreground">(이수 예정 {wc.credits}학점 — 이수 학점·평점에는 넣지 않았습니다)</span>
+            </p>
+            <ul className="mt-1 flex flex-wrap gap-1.5">
+              {wc.courses.map((c, i) => (
+                <li key={i}>
+                  <Badge variant="outline" className="border-sky-300 text-sky-800 dark:border-sky-700 dark:text-sky-200">
+                    {c.name} · {c.area} {c.credits}
+                  </Badge>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
         {missing.length > 0 && (
           <div className="text-sm">
             <p className="font-medium">아직 듣지 않은 필수 과목</p>
@@ -135,6 +192,7 @@ export function DiagnosisView({ d, notes, track }: { d: Diagnosis; notes?: strin
               {missing.map((m) => (
                 <li key={m.area + m.course}>
                   {m.course} <span className="text-xs">({m.area})</span>
+                  {takingNow(m.course) && <span className="ml-1 text-xs text-sky-700 dark:text-sky-300">— 이번 학기 수강 중(이수 예정)</span>}
                 </li>
               ))}
             </ul>

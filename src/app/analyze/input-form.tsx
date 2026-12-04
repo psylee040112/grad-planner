@@ -8,8 +8,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
-import { ACCEPT_ATTR, LIMITS } from "@/lib/constants";
-import { validateAnalyzeInput, type AnalyzeInput, type FieldErrors, type RequirementsMode } from "@/lib/input";
+import { ACCEPT_ATTR, AREAS, AREA_LABEL, LIMITS, type Area } from "@/lib/constants";
+import { validateAnalyzeInput, type AnalyzeInput, type CurrentCourseRow, type FieldErrors, type RequirementsMode } from "@/lib/input";
 import { CUSTOM, DEFAULT_UNIVERSITY, UNIVERSITIES, collegesOf, majorOptions } from "@/lib/departments";
 
 const SELECT_CLASS =
@@ -51,6 +51,7 @@ export function InputForm({ initial, busy, onValid }: { initial?: AnalyzeInput |
     remainingSemesters: "",
     maxCreditsPerSemester: String(LIMITS.maxCreditsDefault),
     transcript: null,
+    currentCourses: [],
     requirementsMode: "file",
     requirementsFile: null,
     requirementsText: "",
@@ -147,7 +148,12 @@ export function InputForm({ initial, busy, onValid }: { initial?: AnalyzeInput |
               ))}
             </select>
           </Field>
-          <Field id="remainingSemesters" label="남은 학기 수" hint="이번 학기를 빼고 졸업까지 남은 정규 학기 (1~8)" error={errors.remainingSemesters}>
+          <Field
+            id="remainingSemesters"
+            label="남은 학기 수 (이번 학기 포함)"
+            hint="지금 다니는 학기도 세어 주세요. 예: 3학년 2학기 재학 중이면 이번 학기 포함 3 (1~8)"
+            error={errors.remainingSemesters}
+          >
             <Input id="remainingSemesters" type="number" inputMode="numeric" min={1} max={8} step={1} value={v.remainingSemesters} onChange={(e) => set("remainingSemesters", e.target.value)} {...inv("remainingSemesters")} />
           </Field>
           <Field
@@ -206,6 +212,8 @@ export function InputForm({ initial, busy, onValid }: { initial?: AnalyzeInput |
         </CardContent>
       </Card>
 
+      <CurrentCoursesCard rows={v.currentCourses} error={errors.currentCourses} onChange={(rows) => set("currentCourses", rows)} />
+
       <Card>
         <CardContent className="flex items-start gap-3 pt-6">
           <Checkbox id="statsConsent" checked={v.statsConsent} onCheckedChange={(c) => set("statsConsent", c === true)} className="mt-0.5" />
@@ -223,5 +231,78 @@ export function InputForm({ initial, busy, onValid }: { initial?: AnalyzeInput |
         {busy ?? "분석 시작"}
       </Button>
     </form>
+  );
+}
+
+/** 이번 학기 수강 중인 과목 (선택) — 성적증명서에는 아직 나오지 않는 과목 */
+function CurrentCoursesCard({ rows, error, onChange }: { rows: CurrentCourseRow[]; error?: string; onChange: (rows: CurrentCourseRow[]) => void }) {
+  const update = (i: number, patch: Partial<CurrentCourseRow>) => onChange(rows.map((r, j) => (j === i ? { ...r, ...patch } : r)));
+  const total = rows.reduce((s, r) => s + (Number(r.credits) || 0), 0);
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>이번 학기 수강 중인 과목 (선택)</CardTitle>
+        <p className="text-sm text-muted-foreground">
+          지금 듣고 있는 과목은 성적증명서에 나오지 않습니다. 넣어 주시면 진단에서 <b>이수 예정</b>으로 따로 보여 드리고, 수강 계획의 이번 학기를 이 과목으로
+          채웁니다. 비워 두어도 진행할 수 있습니다.
+        </p>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-3" id="currentCourses" tabIndex={-1}>
+        {rows.length > 0 && (
+          <div className="flex flex-col gap-2">
+            <div className="hidden grid-cols-[1fr_6rem_12rem_auto] gap-2 text-xs text-muted-foreground sm:grid">
+              <span>과목명</span>
+              <span>학점</span>
+              <span>영역</span>
+              <span className="w-12" />
+            </div>
+            {rows.map((r, i) => (
+              <div key={i} className="grid grid-cols-[1fr_5rem] gap-2 sm:grid-cols-[1fr_6rem_12rem_auto]">
+                <Input aria-label={`${i + 1}번째 과목명`} placeholder="과목명" maxLength={40} value={r.name} onChange={(e) => update(i, { name: e.target.value })} />
+                <Input
+                  aria-label={`${i + 1}번째 학점`}
+                  type="number"
+                  inputMode="decimal"
+                  min={0.5}
+                  max={LIMITS.currentCourseCreditsMax}
+                  step={0.5}
+                  placeholder="학점"
+                  value={r.credits}
+                  onChange={(e) => update(i, { credits: e.target.value })}
+                />
+                <select aria-label={`${i + 1}번째 영역`} className={SELECT_CLASS} value={r.area} onChange={(e) => update(i, { area: e.target.value as Area | "" })}>
+                  <option value="">영역 선택</option>
+                  {AREAS.map((a) => (
+                    <option key={a} value={a}>
+                      {AREA_LABEL[a]}
+                    </option>
+                  ))}
+                </select>
+                <Button type="button" variant="ghost" size="sm" onClick={() => onChange(rows.filter((_, j) => j !== i))}>
+                  삭제
+                </Button>
+              </div>
+            ))}
+          </div>
+        )}
+        <div className="flex flex-wrap items-center gap-3">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={rows.length >= LIMITS.currentCoursesMax}
+            onClick={() => onChange([...rows, { name: "", credits: "3", area: "" }])}
+          >
+            + 과목 추가
+          </Button>
+          {rows.length > 0 && <span className="text-xs text-muted-foreground">합계 {Math.round(total * 10) / 10}학점</span>}
+        </div>
+        {error && (
+          <p id="currentCourses-error" className="text-sm text-destructive" role="alert">
+            {error}
+          </p>
+        )}
+      </CardContent>
+    </Card>
   );
 }

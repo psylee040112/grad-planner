@@ -1,5 +1,5 @@
 // 입력값 검증·정규화. 화면과 서버가 같은 규칙을 쓴다(비밀값 없음).
-import { ACCEPTED_FILE_TYPES, LIMITS } from "./constants";
+import { ACCEPTED_FILE_TYPES, AREAS, LIMITS, type Area } from "./constants";
 import { CUSTOM, UNIVERSITIES, collegesOf, isListedMajor } from "./departments";
 
 export type RequirementsMode = "file" | "text";
@@ -18,8 +18,13 @@ export interface BasicInput {
   maxCreditsPerSemester: string;
 }
 
+/** 이번 학기 수강 중인 과목 입력 행 (화면 값 그대로, 문자열) */
+export interface CurrentCourseRow { name: string; credits: string; area: Area | "" }
+
 export interface AnalyzeInput extends BasicInput {
   transcript: File | null;
+  /** 선택 입력. 비워 두면 수강 계획의 이번 학기를 '수강 중 과목 미입력'으로 둔다 */
+  currentCourses: CurrentCourseRow[];
   requirementsMode: RequirementsMode;
   requirementsFile: File | null;
   requirementsText: string;
@@ -62,8 +67,35 @@ export function validateBasic(v: BasicInput, currentYear: number): FieldErrors {
   return e;
 }
 
+/**
+ * 이번 학기 수강 중 과목 검증·정리 (화면·서버 공통). 완전히 빈 행은 버린다.
+ * 학점은 0.5 단위 0.5~12, 합계는 24 이하, 과목은 12개 이하.
+ */
+export function parseCurrentCourses(rows: unknown): { courses: { name: string; credits: number; area: Area }[]; error?: string } {
+  if (rows === undefined || rows === null || rows === "") return { courses: [] };
+  if (!Array.isArray(rows)) return { courses: [], error: "이번 학기 수강 과목 형식이 올바르지 않습니다." };
+  const filled = rows.filter((r) => r && (String(r.name ?? "").trim() || String(r.credits ?? "").trim() || r.area));
+  if (filled.length > LIMITS.currentCoursesMax) return { courses: [], error: `이번 학기 과목은 ${LIMITS.currentCoursesMax}개까지 넣을 수 있습니다.` };
+  const courses: { name: string; credits: number; area: Area }[] = [];
+  for (const [i, r] of filled.entries()) {
+    const name = String(r.name ?? "").normalize("NFC").replace(/\s+/g, " ").trim();
+    const credits = Number(String(r.credits ?? "").trim());
+    const at = `이번 학기 ${i + 1}번째 과목`;
+    if (name.length < 1 || name.length > 40) return { courses: [], error: `${at}: 과목명을 1~40자로 넣어 주세요.` };
+    if (!String(r.credits ?? "").trim() || !Number.isFinite(credits) || credits <= 0 || credits > LIMITS.currentCourseCreditsMax || !Number.isInteger(credits * 2))
+      return { courses: [], error: `${at}: 학점을 0.5~${LIMITS.currentCourseCreditsMax} 사이(0.5 단위)로 넣어 주세요.` };
+    if (!(AREAS as readonly string[]).includes(r.area)) return { courses: [], error: `${at}: 영역을 골라 주세요.` };
+    courses.push({ name, credits, area: r.area as Area });
+  }
+  const total = courses.reduce((s, c) => s + c.credits, 0);
+  if (total > LIMITS.maxCreditsMax) return { courses: [], error: `이번 학기 과목 학점 합(${total})이 ${LIMITS.maxCreditsMax}학점을 넘습니다.` };
+  return { courses };
+}
+
 export function validateAnalyzeInput(v: AnalyzeInput, currentYear: number): FieldErrors {
   const e: FieldErrors = validateBasic(v, currentYear);
+  const cc = parseCurrentCourses(v.currentCourses);
+  if (cc.error) e.currentCourses = cc.error;
   const t = validateFile(v.transcript, "성적표");
   if (t) e.transcript = t;
 

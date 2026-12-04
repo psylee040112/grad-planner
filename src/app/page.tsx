@@ -3,7 +3,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 const STEPS = [
-  { title: "정보 입력", body: "단과대학·학과·입학년도·남은 학기·학기당 최대 학점을 고르고 성적표와 졸업요건 자료를 올립니다." },
+  { title: "정보 입력", body: "단과대학·학과·입학년도·남은 학기(이번 학기 포함)·학기당 최대 학점을 고르고 성적표와 졸업요건 자료, 이번 학기 수강 중인 과목(선택)을 넣습니다." },
   { title: "이수 내역 확인", body: "AI가 성적표에서 과목명·학점·이수 구분·성적을 정리합니다." },
   { title: "졸업요건 확인·수정", body: "AI가 안내 자료를 영역별 요건으로 바꿉니다. 근거 문장을 보고 틀린 곳을 직접 고치세요." },
   { title: "진단과 수강 계획", body: "영역별로 몇 학점이 부족한지 계산하고, 남은 학기별 수강 계획 초안을 보여 드립니다." },

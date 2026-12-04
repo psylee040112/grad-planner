@@ -3,7 +3,8 @@ import { getRecord, updateRecord } from "@/lib/airtable";
 import { fail, isRecordId, SERVER } from "@/lib/api-errors";
 import { AREAS, type Area } from "@/lib/constants";
 import { evaluateCourses } from "@/lib/courses";
-import { applyAreaEdits, diagnose } from "@/lib/diagnosis";
+import { applyAreaEdits, diagnoseAll } from "@/lib/diagnosis";
+import { parseCurrentCourses } from "@/lib/input";
 import { SCHEMAS } from "@/lib/prompts";
 import { applyTrack, checkConfirmed, requirementsEdited } from "@/lib/requirements";
 import type { CoursesResult, Diagnosis, Requirements } from "@/lib/types";
@@ -59,7 +60,9 @@ export async function POST(req: Request) {
     return fail(400, { error: "invalid_input", message: "선택한 전공 이수 방법을 찾지 못했습니다." });
   }
   const confirmed = applyTrack(edited, selectedTrack);
-  const diagnosis = diagnose(evaluated.courses, confirmed, evaluated.gpa);
+  // 이번 학기 수강 중 과목은 저장된 행에서 다시 읽고 다시 검증한다(화면 값은 받지 않음)
+  const current = parseCurrentCourses(rec.CurrentCoursesJson ? JSON.parse(String(rec.CurrentCoursesJson)) : undefined).courses;
+  const diagnosis = diagnoseAll(evaluated.courses, confirmed, evaluated.gpa, current);
   // 수정 여부는 택일 요건을 더하기 전 값으로 비교한다(고르는 것은 수정이 아님)
   const reqEdited = requirementsEdited(JSON.parse(String(rec.AiRequirementsJson)), edited);
 

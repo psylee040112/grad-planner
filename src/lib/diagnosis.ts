@@ -1,9 +1,24 @@
 // 잔여 요건 진단 (서버 계산, AI 관여 없음) — docs/요건데이터형식.md §6
 import { normalizeCourseName, isPassed } from "./courses";
-import type { Area, ComponentDiagnosis, Diagnosis, EvaluatedCourse, Requirements } from "./types";
+import type { Area, ComponentDiagnosis, CurrentCourse, Diagnosis, EvaluatedCourse, Requirements } from "./types";
 
-export function diagnose(courses: EvaluatedCourse[], req: Requirements, gpa: number | null = null): Diagnosis {
-  const passed = courses.filter(isPassed);
+/** 이번 학기 수강 중 과목 표시 (성적표 과목과 구별) */
+type Counted = EvaluatedCourse & { in_progress?: true };
+
+/**
+ * 진단 + (입력했다면) 이번 학기 수강 중 과목을 모두 이수했다고 본 진단(with_current).
+ * 이수 학점·평점·통계에는 수강 중 과목을 넣지 않는다 — '반영 후' 값은 with_current에만 있다.
+ */
+export function diagnoseAll(courses: EvaluatedCourse[], req: Requirements, gpa: number | null, current: CurrentCourse[]): Diagnosis {
+  const base = diagnose(courses, req, gpa);
+  if (current.length === 0) return base;
+  const asCourses: Counted[] = current.map((c) => ({ ...c, raw_category: "", grade: "", term: "이번 학기", status: "반영", in_progress: true }));
+  const after = diagnose([...courses, ...asCourses], req, gpa);
+  return { ...base, with_current: { courses: current, credits: round1(current.reduce((s, c) => s + c.credits, 0)), diagnosis: after } };
+}
+
+export function diagnose(courses: Counted[], req: Requirements, gpa: number | null = null): Diagnosis {
+  const passed = courses.filter(isPassed) as Counted[];
   const passedNames = new Set(passed.map((c) => normalizeCourseName(c.name)));
   const earnedIn = (a: Area) => round1(passed.filter((c) => c.area === a).reduce((s, c) => s + c.credits, 0));
 
@@ -61,11 +76,12 @@ export function applyAreaEdits<T extends { area: Area }>(courses: T[], edits: { 
  * 구분별 필요·이수. 영역이 2개 이상의 구분으로 이뤄지고 학점 합이 맞을 때만 만든다.
  * 이수는 성적표의 이수 구분(raw_category)이 그 구분 이름과 같은 과목으로 센다. 하나도 대응되지 않으면 이수는 표시하지 않는다.
  */
-function componentBreakdown(r: Requirements["areas"][number], passed: EvaluatedCourse[]): { components?: ComponentDiagnosis[]; complete?: boolean } {
+function componentBreakdown(r: Requirements["areas"][number], passed: Counted[]): { components?: ComponentDiagnosis[]; complete?: boolean } {
   const comps = r.components ?? [];
   if (comps.length < 2 || comps.reduce((s, c) => s + c.credits, 0) !== r.required_credits) return {};
   const key = (s: string) => s.replace(/\s+/g, "");
-  const inArea = passed.filter((c) => c.area === r.area);
+  // 수강 중 과목은 어느 구분(예: 전공기초·전공필수)인지 몰라 구분별 계산에서 뺀다 → 구분별 부족은 보수적으로(덜 줄어든 값) 남는다
+  const inArea = passed.filter((c) => c.area === r.area && !c.in_progress);
   const components = comps.map((c) => {
     const earned = round1(inArea.filter((x) => key(x.raw_category) === key(c.label)).reduce((s, x) => s + x.credits, 0));
     return { label: c.label, required: c.credits, earned, shortfall: round1(Math.max(0, c.credits - earned)) };

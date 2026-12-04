@@ -35,6 +35,9 @@ export interface Requirements {
   selected_track?: string | null;
 }
 
+/** 이번 학기 수강 중인 과목 (사용자 입력, 성적표에는 아직 없음) — 진단에서 '이수 예정'으로 따로 센다 */
+export interface CurrentCourse { name: string; credits: number; area: Area }
+
 export interface ComponentDiagnosis { label: string; required: number; earned: number; shortfall: number }
 export interface AreaDiagnosis {
   area: Area; required: number; earned: number; shortfall: number; missing_courses: string[]; met: boolean;
@@ -49,10 +52,16 @@ export interface Diagnosis {
   warnings: string[];
   /** 졸업 최저 평점 확인 (요건에 min_gpa가 있을 때만) */
   gpa?: { value: number | null; min: number; met: boolean };
+  /** 이번 학기 수강 중 과목을 입력했을 때만: 그 과목을 모두 이수했다고 보고 다시 계산한 진단 (평점은 그대로) */
+  with_current?: { courses: CurrentCourse[]; credits: number; diagnosis: Diagnosis };
 }
 
 export interface PlanItem { area: Area; credits: number; suggested_courses: string[] }
-export interface PlanSemester { index: number; items: PlanItem[]; total_credits: number; note: string }
+export interface PlanSemester {
+  index: number; items: PlanItem[]; total_credits: number; note: string;
+  /** 서버가 채운 이번 학기: entered = 수강 중 과목으로 고정, missing = 수강 중 과목 미입력 (AI 계획 대상 아님) */
+  current?: "entered" | "missing";
+}
 export interface Plan { semesters: PlanSemester[]; summary: string }
 
 /** API 오류 응답 공통 형식 */

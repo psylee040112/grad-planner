@@ -3,7 +3,7 @@ import { createRecord } from "@/lib/airtable";
 import { evaluateCourses } from "@/lib/courses";
 import { env } from "@/lib/env";
 import { GeminiError, generateJson } from "@/lib/gemini";
-import { resolveMajor, validateBasic, validateFile, type BasicInput } from "@/lib/input";
+import { parseCurrentCourses, resolveMajor, validateBasic, validateFile, type BasicInput } from "@/lib/input";
 import { loadPrompt, SCHEMAS } from "@/lib/prompts";
 import { fail } from "@/lib/api-errors";
 import type { CoursesResult, TranscriptSummary } from "@/lib/types";
@@ -40,6 +40,15 @@ export async function POST(req: Request) {
   const errors: Record<string, string> = { ...validateBasic(basic, new Date().getFullYear()) } as Record<string, string>;
   const fileError = validateFile(transcript, "성적표");
   if (fileError) errors.transcript = fileError;
+  // 이번 학기 수강 중 과목 (선택). 성적표에 없으므로 이수 학점·평점·통계에는 넣지 않고 별도 칸에만 저장
+  let currentRaw: unknown = undefined;
+  try {
+    currentRaw = str("currentCourses") ? JSON.parse(str("currentCourses")) : undefined;
+  } catch {
+    currentRaw = "invalid";
+  }
+  const current = parseCurrentCourses(currentRaw);
+  if (current.error) errors.currentCourses = current.error;
   if (Object.keys(errors).length) {
     return fail(400, { error: "invalid_input", message: "입력값을 확인해 주세요.", fields: errors });
   }
@@ -84,6 +93,7 @@ export async function POST(req: Request) {
       StatsConsent: form.get("statsConsent") === "true",
       CoursesJson: JSON.stringify(extracted),
       CourseCount: extracted.courses.length,
+      CurrentCoursesJson: current.courses.length ? JSON.stringify(current.courses) : null,
       EarnedCredits: summary.earnedCredits,
       Gpa: summary.gpa,
       GpaScale: summary.gpaScale.toFixed(1),
