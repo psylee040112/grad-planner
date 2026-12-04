@@ -4,7 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { Diagnosis } from "@/lib/types";
 
-/** 총 부족 학점을 영역별로 나눠 "총 27학점 = 전공선택 6 + 영역 무관 21"처럼 보여 준다 */
+/** 총 부족 학점을 영역별로 나눠 "총 n학점 = 전공선택 a + 영역 무관 b"처럼 보여 준다 */
 function breakdown(d: Diagnosis, track?: string | null) {
   const parts: { label: string; credits: number }[] = d.areas.filter((a) => a.shortfall > 0).map((a) => ({ label: a.area === "다중전공" && track ? track : a.area, credits: a.shortfall }));
   if (d.free_shortfall > 0) parts.push({ label: "영역 무관(일반선택 등)", credits: d.free_shortfall });
