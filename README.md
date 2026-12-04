@@ -1,48 +1,75 @@
 # AI 졸업 설계 도우미
+부산대학교 학생이 성적표와 학과 졸업요건 안내 자료를 올리면 AI가 남은 졸업요건과 학기별 수강 계획을 알려주고, 학과별 익명 학점 통계를 보여주는 서비스입니다.
 
-성적표와 학과 졸업요건 안내 자료를 올리면 AI가 이수 내역을 정리하고, 남은 졸업요건과 학기별 수강 계획 초안을 알려 주는 웹사이트입니다. 부산대학교 학생 전용이며, 단과대학별·학과별 익명 학점 통계도 보여 줍니다.
+![대표 화면](images/screenshot.png)
 
-- 배포 주소: https://grad-planner-omega.vercel.app
-- 만든 사람: 심리학과 이범희
-- 기획서: [`작업기획서.md`](작업기획서.md) (진행 기록 §15)
+## 주요 기능
 
-> ⚠️ 진단과 수강 계획은 AI가 만든 참고용 초안입니다. 최종 졸업 판정은 소속 대학 학사 시스템에서 확인하세요.
+- **단과대학·학과 선택**: 대학교 → 단과대학 → 학과(부) 3단계 드롭다운으로 고릅니다. 목록은 부산대학교 홈페이지 기준이고(`data/pnu-departments.json`), 목록에 없는 학과는 '기타(직접 입력)'로 넣을 수 있습니다.
+- **성적표 분석**: PDF나 이미지 성적표에서 AI가 과목명·학점·이수 구분·성적을 뽑아 6개 영역(전공필수·전공선택·다중전공·교양필수·교양선택·일반선택)으로 정리합니다. 재수강·F·P/NP 처리와 평점 계산은 서버 코드가 하고, 잘못 분류된 과목은 사용자가 직접 고칠 수 있습니다.
+- **졸업요건 변환과 사용자 확인**: 학과 졸업요건 안내 자료(PDF·이미지·텍스트)를 AI가 영역별 요건으로 바꾸고, 판단 근거가 된 원문 문장을 함께 보여 줍니다. 사용자가 확인하고 고친 뒤 확정합니다. 심화전공·복수전공·부전공·교직처럼 하나를 고르는 요건은 직접 선택합니다.
+- **잔여 요건 진단**: 영역별로 필요·이수·부족 학점, 미이수 필수 과목, 졸업 최저 평점 충족 여부를 서버가 계산해서 보여 줍니다.
+- **학기별 수강 계획**: 남은 학기 수와 학기당 최대 학점에 맞춰 AI가 수강 계획 초안을 만들고, 서버가 학점 한도·합계·영역 충족을 다시 검사합니다.
+- **학과별 익명 통계**: 통계 제공에 동의한 분석만 모아 대학교 → 단과대학 → 학과별 평균 평점과 분포를 보여 줍니다. 5건 미만이거나 차이 계산으로 개인 값을 알아낼 수 있는 그룹은 숨깁니다.
 
-## 구조
+## 에이전트 구성
 
-| 경로 | 역할 |
-|---|---|
-| `src/app/page.tsx`, `faq/` | 서비스 안내, 자주 묻는 질문 |
-| `src/app/analyze/` | ① 입력 → ② 이수 내역(영역 수정 가능) → ③ 졸업요건 확인·수정 → ④ 진단·수강 계획 |
-| `src/app/stats/` | 학점 통계 (새로고침 버튼으로만 조회) |
-| `src/app/api/*` | 서버 API — Airtable·Gemini 호출은 여기서만 |
-| `src/lib/courses.ts` · `diagnosis.ts` · `plan.ts` · `stats.ts` | 학점 계산·진단·계획 검증·통계 집계 (AI 관여 없음) |
-| `prompts/` | AI 지시문 3종 + 응답 JSON 스키마 |
-| `docs/` | 안내 문구, 데이터 형식, 환경 세팅 가이드 |
-| `test-data/` | 가상 성적표·가상 졸업요건·정답지 (`python3 scripts/make-test-data.py`로 재생성) |
+### 사용한 모델과 도구
 
-## 로컬 실행
+| 구분 | 도구 | 하는 일 |
+|---|---|---|
+| AI 모델 | Google Gemini API (`gemini-3.5-flash-lite`) | 성적표 이수 내역 추출, 졸업요건 변환, 수강 계획 초안 작성 (JSON 스키마로 구조화 출력) |
+| 데이터 저장 | Airtable (REST API) | 분석 결과와 통계용 데이터 저장·집계 |
+| 웹·서버 | Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS, shadcn/ui | 화면과 서버 API (키는 서버 API에만 둠) |
+| 배포 | Vercel, GitHub | push하면 자동 배포, 환경변수 관리 |
+| 개발 도구 | Claude Code | 기획서 작성, 코드 작성, 테스트, 배포 점검 |
 
-```bash
-npm install
-cp .env.example .env.local   # 값 채우기 (아래)
-npm run dev                  # http://localhost:3000 (사용 중이면 3001)
+### 동작 흐름
+
+```
+① 입력        단과대학·학과·입학년도·남은 학기·학기당 최대 학점 + 성적표 + 졸업요건 자료
+     ↓
+② AI 추출·변환  Gemini가 성적표 → 이수 내역, 안내 자료 → 영역별 요건(근거 문장 포함)으로 바꿈
+     ↓
+③ 사용자 확인    과목 영역과 요건을 사용자가 확인·수정 후 확정 (AI 값과 확정 값은 다른 칸에 저장)
+     ↓
+④ 서버 계산·판정  서버 코드가 영역별 이수·부족 학점, 필수 과목, 최저 평점을 계산해 판정
+                 → Gemini가 수강 계획 초안 작성 → 서버가 학점 한도·합계·영역 충족 검증
+     ↓
+⑤ 결과·통계 저장  진단·계획을 Airtable에 저장, 통계 동의 건만 익명 통계에 반영
 ```
 
-| 환경변수 | 내용 |
-|---|---|
-| `AIRTABLE_TOKEN` | Airtable 개인 토큰 (data.records:read/write, schema.bases:read/write) |
-| `AIRTABLE_BASE_ID` | `app…` |
-| `AIRTABLE_TABLE_NAME` | `Analyses` |
-| `GEMINI_API_KEY` | Google AI Studio 키 |
-| `GEMINI_MODEL` | `gemini-3.5-flash-lite` |
+AI는 추출·변환·초안만 맡고, 학점 계산과 충족 판정은 모두 서버 코드(`src/lib/courses.ts`, `diagnosis.ts`, `plan.ts`, `stats.ts`)가 합니다.
 
-같은 5개를 Vercel → Settings → Environment Variables에도 넣고 재배포해야 합니다. `NEXT_PUBLIC_` 접두사는 붙이지 않습니다.
+## 개인정보 보호
 
-## 원칙
+- **원본·식별 정보 미저장**: 성적표 원본과 졸업요건 안내 원문은 분석에만 쓰고 어디에도 저장하지 않습니다. 이름·학번·연락처는 묻지 않으며, 성적표에 적혀 있어도 AI가 추출하지 않습니다.
+- **동의 시에만 익명 통계**: 통계 제공 동의는 기본으로 꺼져 있고, 동의한 경우에만 단과대학·학과·입학년도·평점·이수 학점이 익명으로 통계에 들어갑니다. 5건 미만인 그룹은 공개하지 않습니다.
+- **결과는 참고용**: 진단과 수강 계획은 AI가 도운 참고용 초안입니다. 최종 졸업 판정은 학교 학사 시스템과 학과 사무실에서 확인하세요.
+- API 키는 서버 환경변수에만 두고 화면 코드와 저장소에는 넣지 않습니다.
 
-- 키는 서버 환경변수에만 둡니다(`server-only`). 화면 코드에 넣지 않습니다.
-- 성적표 원본과 졸업요건 원문은 저장하지 않습니다. 이름·학번을 받지 않습니다.
-- AI가 만든 값과 사용자가 확인·수정한 값은 Airtable의 다른 칸에 저장합니다.
-- 호출이 실패해도 자동으로 재시도하지 않습니다.
-- 테스트는 가상 성적표로만 합니다.
+## 실행 방법
+
+```bash
+git clone https://github.com/psylee040112/grad-planner.git
+cd grad-planner
+npm install
+cp .env.example .env.local   # 값 채우기
+npm run dev                  # http://localhost:3000
+```
+
+`.env.local`에 넣을 값은 [`.env.example`](.env.example)를 참고하세요.
+
+```
+AIRTABLE_TOKEN=        # Airtable 개인 토큰
+AIRTABLE_BASE_ID=      # app으로 시작하는 베이스 ID
+AIRTABLE_TABLE_NAME=Analyses
+GEMINI_API_KEY=        # Google AI Studio에서 발급한 키
+GEMINI_MODEL=gemini-3.5-flash-lite
+```
+
+Airtable 표와 필드는 `node --env-file=.env.local scripts/create-airtable-schema.mjs`로 만들 수 있습니다. 테스트에는 `test-data/`의 가상 성적표와 가상 졸업요건을 쓰세요.
+
+배포 주소: https://grad-planner-omega.vercel.app/
+
+심리학과 이범희
