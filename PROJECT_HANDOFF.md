@@ -37,12 +37,13 @@
 - `.env.local`은 `.gitignore`의 `.env*` 규칙으로 제외됨 (`!.env.example`만 예외). 전체 커밋 기록에 올라간 env 파일은 `.env.example`뿐.
 - 전체 커밋 기록에서 현재 `AIRTABLE_TOKEN`·`GEMINI_API_KEY`·`VERCEL_OIDC_TOKEN` 값 0건, Gemini 키(`AIza…`)·Airtable 토큰(`pat…`) 형태 0건. 예전 키는 2026-12-01 재발급·폐기 완료.
 - Airtable 베이스 ID는 `작업기획서.md`(Airtable 주소)에 있음 — 토큰 없이는 접근할 수 없는 식별자라 비밀키는 아님.
-- 학번: 2026-12-04 README·`src/lib/constants.ts`(사이트 하단)·`docs/안내문구.md`·`작업기획서.md`에서 삭제 후 재배포. 예전 커밋 3개(`0cd80c7`, `00a5532`, `e5fd9ee`)에는 남아 있음(기록 재작성은 하지 않음).
+- 학번: 2026-12-04 README·`src/lib/constants.ts`(사이트 하단)·`docs/안내문구.md`·`작업기획서.md`에서 삭제 후 재배포. 2026-12-04 커밋 기록도 다시 써서(학번 줄만 변경) main에 강제 push → 전체 39개 커밋에서 학번 0건. 재작성 전 백업: `~/Claude/Contest-backup-20261204/`, `~/Claude/grad-planner-before-rewrite-20261204.bundle`. 단, GitHub는 예전 커밋을 해시로 직접 열면 아직 보여 줌 → 완전 삭제는 GitHub 지원팀 요청 필요.
 
 ## 5. 남은 일
 
 - [ ] 저장소 Public 전환 (GitHub → Settings → General → Danger Zone → Change visibility)
-- [x] 현재 파일·사이트에서 학번 삭제 (예전 커밋 기록은 그대로, 위 4절)
+- [x] 현재 파일·사이트·커밋 기록에서 학번 삭제 (위 4절)
+- [ ] (선택) GitHub 지원팀에 예전 커밋 캐시 삭제 요청 — Public 전환 전에
 - [ ] 다른 기기(휴대폰 등)에서 직접 사용해 보기
 - [ ] 학기당 최대 학점의 부산대 근거(「교육과정 편성 및 운영 규정」) 확인
 - [ ] 향후: 다른 대학 확장, 교양선택 영역 분포 자동 판정, 공개 운영 시 Gemini 유료 등급 검토 (기획서 §16)
