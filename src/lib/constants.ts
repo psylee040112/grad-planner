@@ -23,7 +23,7 @@ export const LIMITS = {
   remainingMax: 8,
   maxCreditsMin: 9,
   maxCreditsMax: 24,
-  maxCreditsDefault: 18,
+  maxCreditsDefault: 19, // 부산대 교육과정 편성 및 운영규정 제26조①: 졸업학점 132 이하 단과대학 19학점
   fileBytes: 4 * 1024 * 1024,
   requirementsTextMax: 20_000,
   statsMinGroup: 5,

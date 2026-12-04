@@ -150,7 +150,12 @@ export function InputForm({ initial, busy, onValid }: { initial?: AnalyzeInput |
           <Field id="remainingSemesters" label="남은 학기 수" hint="이번 학기를 빼고 졸업까지 남은 정규 학기 (1~8)" error={errors.remainingSemesters}>
             <Input id="remainingSemesters" type="number" inputMode="numeric" min={1} max={8} step={1} value={v.remainingSemesters} onChange={(e) => set("remainingSemesters", e.target.value)} {...inv("remainingSemesters")} />
           </Field>
-          <Field id="maxCreditsPerSemester" label="학기당 최대 수강 학점" error={errors.maxCreditsPerSemester}>
+          <Field
+            id="maxCreditsPerSemester"
+            label="학기당 최대 수강 학점"
+            hint="기본 19학점(졸업학점 133 이상 단과대학은 21). 직전 학기 18학점 이상·평점 3.80 이상이면 +3, 이월은 최대 2학점(합계 24 이내). 학생지원시스템에서 본인 신청 가능 학점을 확인해 넣으세요. (교육과정 편성 및 운영규정 제26조)"
+            error={errors.maxCreditsPerSemester}
+          >
             <Input id="maxCreditsPerSemester" type="number" inputMode="numeric" min={9} max={24} step={1} value={v.maxCreditsPerSemester} onChange={(e) => set("maxCreditsPerSemester", e.target.value)} {...inv("maxCreditsPerSemester")} />
           </Field>
         </CardContent>

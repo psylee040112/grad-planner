@@ -18,6 +18,9 @@ export function PlanView({ data, maxCredits, busy, onRegenerate }: { data: PlanR
           AI가 만든 초안을 서버가 규칙(학기당 최대 {maxCredits}학점, 영역별 부족 학점 충족)으로 검사했습니다. 구체적인 과목은 학과 개설 과목을 보고
           고르세요.
         </p>
+        <p className="text-xs text-muted-foreground">
+          모든 학기에 같은 최대 학점을 적용했습니다. 평점 3.80 이상 가산(+3)이나 이월(최대 2학점)로 학기마다 한도가 달라지면 계획을 조정하세요.
+        </p>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         {check.errors.length > 0 && (
