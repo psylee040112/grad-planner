@@ -57,11 +57,8 @@ export interface Diagnosis {
 }
 
 export interface PlanItem { area: Area; credits: number; suggested_courses: string[] }
-export interface PlanSemester {
-  index: number; items: PlanItem[]; total_credits: number; note: string;
-  /** 서버가 채운 이번 학기: entered = 수강 중 과목으로 고정, missing = 수강 중 과목 미입력 (AI 계획 대상 아님) */
-  current?: "entered" | "missing";
-}
+/** 수강 계획의 한 학기. index 1 = 다음 학기 (이번 학기는 수강 중이라 계획에 넣지 않는다) */
+export interface PlanSemester { index: number; items: PlanItem[]; total_credits: number; note: string }
 export interface Plan { semesters: PlanSemester[]; summary: string }
 
 /** API 오류 응답 공통 형식 */

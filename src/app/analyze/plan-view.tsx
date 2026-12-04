@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { PlanResponse } from "@/app/api/plan/route";
 
-export function PlanView({ data, maxCredits, busy, onRegenerate }: { data: PlanResponse; maxCredits: number; busy: string | null; onRegenerate: () => void }) {
+export function PlanView({ data, maxCredits, hasCurrent, busy, onRegenerate }: { data: PlanResponse; maxCredits: number; hasCurrent: boolean; busy: string | null; onRegenerate: () => void }) {
   const { plan, check } = data;
   return (
     <Card>
@@ -15,9 +15,9 @@ export function PlanView({ data, maxCredits, busy, onRegenerate }: { data: PlanR
           {check.valid ? <Badge className="bg-emerald-600 text-white">검증 통과</Badge> : <Badge variant="destructive">검증 실패</Badge>}
         </CardTitle>
         <p className="text-sm text-muted-foreground">
-          1학기는 지금 다니는 이번 학기입니다. 이번 학기는 입력한 수강 과목으로만 채우고, AI는 다음 학기부터 계획합니다. 서버가 규칙(이번 학기는
-          입력한 과목만, 다음 학기부터 학기당 최대 {maxCredits}학점, 영역별 부족 학점 충족)으로 검사했습니다. 구체적인 과목은 학과 개설 과목을 보고
-          고르세요.
+          <b>다음 학기부터</b>의 계획입니다. 이번 학기는 이미 수강 중이라 넣지 않았습니다.{" "}
+          {hasCurrent ? "입력한 이번 학기 수강 과목을 모두 이수했다고 보고 남는 학점으로 짰습니다." : "이번 학기 수강 과목을 입력하지 않아 지금까지 이수한 학점 기준으로 짰습니다."}{" "}
+          AI가 만든 초안을 서버가 규칙(학기당 최대 {maxCredits}학점, 영역별 부족 학점 충족)으로 검사했습니다. 구체적인 과목은 학과 개설 과목을 보고 고르세요.
         </p>
         <p className="text-xs text-muted-foreground">
           모든 학기에 같은 최대 학점을 적용했습니다. 평점 3.80 이상 가산(+3)이나 이월(최대 2학점)로 학기마다 한도가 달라지면 계획을 조정하세요.
@@ -43,7 +43,7 @@ export function PlanView({ data, maxCredits, busy, onRegenerate }: { data: PlanR
           <table className="w-full min-w-[560px] text-sm">
             <thead className="bg-muted text-left">
               <tr>
-                {["학기", "영역별 학점", "과목 (이번 학기: 수강 중 / 이후: 추천 필수 과목)", "합계", "메모"].map((h) => (
+                {["학기", "영역별 학점", "추천 필수 과목", "합계", "메모"].map((h) => (
                   <th key={h} className="px-3 py-2 font-medium">
                     {h}
                   </th>
@@ -52,12 +52,10 @@ export function PlanView({ data, maxCredits, busy, onRegenerate }: { data: PlanR
             </thead>
             <tbody>
               {plan.semesters.map((s) => (
-                <tr key={s.index} className={`border-t align-top ${s.current ? "bg-sky-50/60 dark:bg-sky-950/30" : ""}`}>
+                <tr key={s.index} className="border-t align-top">
                   <td className="whitespace-nowrap px-3 py-2">
                     {s.index}학기
-                    {s.current && (
-                      <span className="block text-xs text-sky-700 dark:text-sky-300">{s.current === "entered" ? "이번 학기(수강 중)" : "이번 학기(수강 중 과목 미입력)"}</span>
-                    )}
+                    {s.index === 1 && <span className="block text-xs text-muted-foreground">다음 학기</span>}
                   </td>
                   <td className="px-3 py-2">
                     <div className="flex flex-wrap gap-1">
@@ -70,8 +68,8 @@ export function PlanView({ data, maxCredits, busy, onRegenerate }: { data: PlanR
                     </div>
                   </td>
                   <td className="px-3 py-2">{s.items.flatMap((it) => it.suggested_courses).join(", ") || "-"}</td>
-                  <td className={`whitespace-nowrap px-3 py-2 font-medium ${!s.current && s.total_credits > maxCredits ? "text-destructive" : ""}`}>
-                    {s.current === "missing" ? "-" : s.current ? `${s.total_credits}` : `${s.total_credits} / ${maxCredits}`}
+                  <td className={`whitespace-nowrap px-3 py-2 font-medium ${s.total_credits > maxCredits ? "text-destructive" : ""}`}>
+                    {s.total_credits} / {maxCredits}
                   </td>
                   <td className="px-3 py-2 text-muted-foreground">{s.note}</td>
                 </tr>

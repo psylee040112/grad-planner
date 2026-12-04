@@ -112,6 +112,9 @@ export function AnalyzeWizard() {
     }
   }
 
+  // 이번 학기는 이미 수강 중이라 계획하지 않는다 → 다음 학기부터 (남은 학기 − 1)
+  const nextSemesters = Math.max(0, Number(input?.remainingSemesters ?? 0) - 1);
+
   function restart() {
     setStage("input");
     setTranscript(null);
@@ -168,13 +171,29 @@ export function AnalyzeWizard() {
               이번 학기 수강 중인 과목을 모두 이수하면 입력한 요건을 충족합니다. 다음 학기 수강 계획은 필요하지 않습니다.
             </p>
           )}
+          {!confirmed.diagnosis.all_met && !confirmed.diagnosis.with_current?.diagnosis.all_met && nextSemesters === 0 && (
+            <p className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-100">
+              남은 학기가 이번 학기뿐이라 다음 학기 수강 계획은 만들지 않습니다.{" "}
+              {confirmed.diagnosis.with_current
+                ? `이번 학기 과목을 모두 이수해도 ${confirmed.diagnosis.with_current.diagnosis.total.shortfall}학점이 부족합니다.`
+                : `지금 기준 ${confirmed.diagnosis.total.shortfall}학점이 부족합니다.`}{" "}
+              계절학기나 학기 연장을 고려하세요.
+            </p>
+          )}
           {!confirmed.diagnosis.all_met &&
             !confirmed.diagnosis.with_current?.diagnosis.all_met &&
+            nextSemesters > 0 &&
             (plan ? (
-              <PlanView data={plan} maxCredits={Number(input?.maxCreditsPerSemester)} busy={busy} onRegenerate={makePlan} />
+              <PlanView
+                data={plan}
+                maxCredits={Number(input?.maxCreditsPerSemester)}
+                hasCurrent={!!confirmed.diagnosis.with_current}
+                busy={busy}
+                onRegenerate={makePlan}
+              />
             ) : (
               <Button className="self-start" onClick={makePlan} disabled={!!busy}>
-                {busy ?? `수강 계획 만들기 (이번 학기 포함 ${input?.remainingSemesters}학기)`}
+                {busy ?? `다음 학기부터 ${nextSemesters}학기 수강 계획 만들기`}
               </Button>
             ))}
           <div className="flex flex-wrap gap-2">
