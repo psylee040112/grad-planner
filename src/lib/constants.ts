@@ -20,7 +20,7 @@ export const LIMITS = {
   textMax: 30,
   admissionYearMin: 2010,
   remainingMin: 1,
-  remainingMax: 8,
+  remainingMax: 12, // 이번 학기 포함. 6년제(의과대학·약학대학, 학칙 제36조) 1학년과 초과학기 계획까지
   maxCreditsMin: 9,
   maxCreditsMax: 24,
   maxCreditsDefault: 19, // 부산대 교육과정 편성 및 운영규정 제26조①: 졸업학점 132 이하 단과대학 19학점

@@ -24,7 +24,7 @@ const FIELDS = [
   text("Major", "학과(부) (드롭다운 값 또는 기타 직접 입력)"),
   check("MajorCustom", "학과를 '기타(직접 입력)'으로 넣었는지 (v2)"),
   num("AdmissionYear", 0, "입학년도 (사용자)"),
-  num("RemainingSemesters", 0, "남은 학기 수 1~8, 이번 학기 포함 (사용자, 2026-12-04부터)"),
+  num("RemainingSemesters", 0, "남은 학기 수 1~12, 이번 학기 포함 (사용자, 2026-12-04부터)"),
   num("MaxCreditsPerSemester", 0, "학기당 최대 수강 학점 9~24 (사용자)"),
   check("StatsConsent", "학점 통계 제공 동의 (사용자)"),
   select("RequirementsSource", ["file", "text"], "졸업요건 자료 형태 (서버)"),

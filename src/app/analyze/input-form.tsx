@@ -151,10 +151,10 @@ export function InputForm({ initial, busy, onValid }: { initial?: AnalyzeInput |
           <Field
             id="remainingSemesters"
             label="남은 학기 수 (이번 학기 포함)"
-            hint="지금 다니는 학기도 세어 주세요. 예: 3학년 2학기 재학 중이면 이번 학기 포함 3 (1~8)"
+            hint="지금 다니는 학기도 세어 주세요. 예: 3학년 2학기 재학 중이면 3, 초과학기(9학기째) 재학 중이면 졸업까지 남은 학기 수(보통 1). 5·6년제 학과(건축학과·의과대학·약학대학)는 더 클 수 있습니다. (1~12)"
             error={errors.remainingSemesters}
           >
-            <Input id="remainingSemesters" type="number" inputMode="numeric" min={1} max={8} step={1} value={v.remainingSemesters} onChange={(e) => set("remainingSemesters", e.target.value)} {...inv("remainingSemesters")} />
+            <Input id="remainingSemesters" type="number" inputMode="numeric" min={LIMITS.remainingMin} max={LIMITS.remainingMax} step={1} value={v.remainingSemesters} onChange={(e) => set("remainingSemesters", e.target.value)} {...inv("remainingSemesters")} />
           </Field>
           <Field
             id="maxCreditsPerSemester"

@@ -59,7 +59,7 @@ export function validateBasic(v: BasicInput, currentYear: number): FieldErrors {
 
   const rem = Number(v.remainingSemesters);
   if (!isInt(v.remainingSemesters) || rem < LIMITS.remainingMin || rem > LIMITS.remainingMax)
-    e.remainingSemesters = "1~8 사이의 정수로 입력해 주세요.";
+    e.remainingSemesters = `${LIMITS.remainingMin}~${LIMITS.remainingMax} 사이의 정수로 입력해 주세요.`;
 
   const max = Number(v.maxCreditsPerSemester);
   if (!isInt(v.maxCreditsPerSemester) || max < LIMITS.maxCreditsMin || max > LIMITS.maxCreditsMax)
