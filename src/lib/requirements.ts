@@ -140,6 +140,15 @@ export function stripTrackNotes(notes: string): string {
     .trim();
 }
 
+/** 처리 방법 메모(예: '…48을 tracks에 반영함')는 학생에게 보일 문장이 아니므로 뺀다 */
+export function cleanNotes(notes: string): string {
+  return notes
+    .split(/(?<=[.。!?])\s+|\n+/)
+    .filter((s) => !/(^|[^a-z_])(tracks|areas|components|required_credits|notes)([^a-z_]|$)/i.test(s))
+    .join(" ")
+    .trim();
+}
+
 /**
  * 성적표로 정한 택일 요건: 성적표에 다중전공(부전공 등) 표시·과목이 있으면 그것, 없으면 심화전공(학칙 제51조).
  * 안내 자료의 선택지(tracks)에서 같은 이름을 찾는다. 못 찾으면 name만 돌려준다(학점은 사용자가 입력).

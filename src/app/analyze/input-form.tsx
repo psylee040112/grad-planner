@@ -243,8 +243,8 @@ function CurrentCoursesCard({ rows, error, onChange }: { rows: CurrentCourseRow[
       <CardHeader>
         <CardTitle>이번 학기 수강 중인 과목 (선택)</CardTitle>
         <p className="text-sm text-muted-foreground">
-          지금 듣고 있는 과목은 성적증명서에 나오지 않습니다. 넣어 주시면 진단에서 <b>이수 예정</b>으로 따로 보여 드리고, 수강 계획의 이번 학기를 이 과목으로
-          채웁니다. 비워 두어도 진행할 수 있습니다.
+          지금 듣고 있는 과목은 성적증명서에 나오지 않습니다. 넣어 주시면 진단에서 <b>이수 예정</b>으로 따로 보여 드리고, 수강 계획은 이 과목을
+          이수했다고 보고 다음 학기부터 만듭니다. 비워 두어도 진행할 수 있습니다.
         </p>
       </CardHeader>
       <CardContent className="flex flex-col gap-3" id="currentCourses" tabIndex={-1}>

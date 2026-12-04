@@ -4,7 +4,7 @@ import { LIMITS } from "@/lib/constants";
 import { generateJson } from "@/lib/gemini";
 import { validateFile } from "@/lib/input";
 import { loadPrompt, SCHEMAS } from "@/lib/prompts";
-import { checkTotals, fixComponentSums, mergeDuplicateAreas, verifyTracks } from "@/lib/requirements";
+import { checkTotals, cleanNotes, fixComponentSums, mergeDuplicateAreas, verifyTracks } from "@/lib/requirements";
 import type { Requirements } from "@/lib/types";
 
 // ③ 졸업요건 안내 자료(파일 또는 텍스트) → AI 변환본 → AiRequirementsJson. 원문은 저장하지 않는다. 자동 재시도 없음.
@@ -65,7 +65,7 @@ export async function POST(req: Request) {
   // 택일 요건은 학점 근거 문장이 있어야 남긴다 (텍스트 자료는 원문 대조까지)
   const verified = verifyTracks(merged.requirements, mode === "text" ? text : undefined);
   const summed = fixComponentSums(verified.requirements);
-  const requirements = summed.requirements;
+  const requirements = { ...summed.requirements, notes: cleanNotes(summed.requirements.notes ?? "") };
   const warnings = [...merged.warnings, ...summed.warnings, ...verified.warnings];
   const totalsWarning = checkTotals(requirements);
   if (totalsWarning) warnings.push(totalsWarning);
