@@ -124,6 +124,7 @@ AIRTABLE_BASE_ID=      # app으로 시작하는 베이스 ID
 AIRTABLE_TABLE_NAME=Analyses
 GEMINI_API_KEY=        # Google AI Studio에서 발급한 키
 GEMINI_MODEL=gemini-3.5-flash-lite
+GEMINI_FALLBACK_MODEL=gemini-3.1-flash-lite   # 과부하(503)일 때만 한 번 쓰는 대안 모델, 비우면 끔
 ```
 
 Airtable 표와 필드는 `node --env-file=.env.local scripts/create-airtable-schema.mjs`로 만들 수 있습니다. 테스트에는 `test-data/`의 가상 성적표와 가상 졸업요건을 쓰세요.

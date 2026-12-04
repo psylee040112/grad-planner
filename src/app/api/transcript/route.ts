@@ -9,7 +9,7 @@ import { fail } from "@/lib/api-errors";
 import type { CoursesResult, TranscriptSummary } from "@/lib/types";
 
 // ① 성적표 → 이수 내역 추출 → 서버 판정 → Airtable 새 행.
-// 성적표 파일은 메모리에서만 쓰고 어디에도 저장하지 않는다. 자동 재시도 없음.
+// 성적표 파일은 메모리에서만 쓰고 어디에도 저장하지 않는다. 자동 재시도 없음(과부하 때 대안 모델 1회는 lib/gemini.ts).
 export const maxDuration = 90;
 
 export interface TranscriptResponse extends TranscriptSummary {

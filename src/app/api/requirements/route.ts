@@ -7,7 +7,7 @@ import { loadPrompt, SCHEMAS } from "@/lib/prompts";
 import { checkTotals, cleanNotes, fixComponentSums, mergeDuplicateAreas, verifyTracks } from "@/lib/requirements";
 import type { Requirements } from "@/lib/types";
 
-// ③ 졸업요건 안내 자료(파일 또는 텍스트) → AI 변환본 → AiRequirementsJson. 원문은 저장하지 않는다. 자동 재시도 없음.
+// ③ 졸업요건 안내 자료(파일 또는 텍스트) → AI 변환본 → AiRequirementsJson. 원문은 저장하지 않는다. 자동 재시도 없음(과부하 때 대안 모델 1회는 lib/gemini.ts).
 export const maxDuration = 90;
 
 export interface RequirementsResponse {
