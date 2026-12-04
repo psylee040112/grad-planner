@@ -117,8 +117,6 @@ export function DiagnosisView({ d, notes, track }: { d: Diagnosis; notes?: strin
                   <td className="px-3 py-1.5">
                     {a.met ? (
                       <Badge className="bg-emerald-600 text-white">충족</Badge>
-                    ) : afterOf(a.area)?.met ? (
-                      <Badge className="bg-sky-600 text-white">이수 예정 충족</Badge>
                     ) : (
                       <Badge variant="destructive">{a.missing_courses.length && !a.shortfall ? "필수 과목 미이수" : "부족"}</Badge>
                     )}
@@ -153,13 +151,7 @@ export function DiagnosisView({ d, notes, track }: { d: Diagnosis; notes?: strin
                     </>
                   )}
                   <td className="px-3 py-1.5">
-                    {d.total.met ? (
-                      <Badge className="bg-emerald-600 text-white">충족</Badge>
-                    ) : after?.total.met ? (
-                      <Badge className="bg-sky-600 text-white">이수 예정 충족</Badge>
-                    ) : (
-                      <Badge variant="destructive">부족</Badge>
-                    )}
+                    {d.total.met ? <Badge className="bg-emerald-600 text-white">충족</Badge> : <Badge variant="destructive">부족</Badge>}
                   </td>
                 </tr>
               )}
