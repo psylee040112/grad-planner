@@ -11,7 +11,7 @@
 | 버전 | v2.1 — 대학교(부산대학교만) → 단과대학 → 학과 3단계 선택, 영역 6개(다중전공 포함), 택일 요건(심화/복수/부전공/교직), 졸업 최저 평점, 통계는 대학교 → 단과대학 → 학과 |
 | Airtable | 베이스 `AI-graduation-planner`, 표 `Analyses`(31필드). 2026-12-04 확인 결과 **0행** (실제 성적 기록 없음) |
 | AI 모델 | `gemini-3.5-flash-lite` (Gemini 3.8 Flash 무료 등급은 503 과부하로 사용 불가) |
-| README | 제출 사이트(PMS) 양식에 맞춰 재작성(2026-12-04). 대표 화면 `images/screenshot.png` = 배포 첫 화면(성적 없음) |
+| README | 교수님 소개 사례 구성으로 재정리(2026-12-04). '실행 방법' 위까지가 PMS 소개 페이지. 대표 화면 `images/screenshot.png`, 단계별 캡처 `images/step2-courses.png`·`step3-requirements.png`·`step4-diagnosis-plan.png`·`stats.png`(모두 가상 데이터) |
 
 ## 2. 구조 요약
 
@@ -41,7 +41,7 @@
 
 ## 5. 남은 일
 
-- [ ] 저장소 Public 전환 (GitHub → Settings → General → Danger Zone → Change visibility)
+- [x] 저장소 Public 전환 (2026-12-04)
 - [x] 현재 파일·사이트·커밋 기록에서 학번 삭제 (위 4절)
 - [ ] (선택) GitHub 지원팀에 예전 커밋 캐시 삭제 요청 — Public 전환 전에
 - [ ] 다른 기기(휴대폰 등)에서 직접 사용해 보기
