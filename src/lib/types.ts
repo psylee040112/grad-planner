@@ -25,7 +25,7 @@ export interface TranscriptSummary {
 export interface Component { label: string; credits: number }
 export interface AreaRequirement { area: Area; required_credits: number; required_courses: string[]; evidence: string; components: Component[] }
 /** 택일 요건 (심화전공·복수전공·부전공·교직 등). area = 그 과목이 들어가는 영역 */
-export interface Track { name: string; credits: number; area: Area }
+export interface Track { name: string; credits: number; area: Area; /** 학점이 적힌 원문 문장 (서버가 숫자·원문 대조) */ evidence?: string }
 export interface Requirements {
   total_credits: number | null; total_evidence: string; areas: AreaRequirement[]; notes: string;
   tracks?: Track[];

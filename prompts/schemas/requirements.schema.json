@@ -105,12 +105,17 @@
               "교양선택",
               "일반선택"
             ]
+          },
+          "evidence": {
+            "type": "string",
+            "maxLength": 150
           }
         },
         "required": [
           "name",
           "credits",
-          "area"
+          "area",
+          "evidence"
         ]
       }
     },

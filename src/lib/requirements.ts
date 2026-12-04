@@ -1,8 +1,28 @@
 // 졸업요건 데이터 정리·검증·비교 (서버 계산, AI 관여 없음) — docs/요건데이터형식.md §5
 import { AREAS, type Area } from "./constants";
-import type { AreaRequirement, Requirements } from "./types";
+import type { AreaRequirement, Requirements, Track } from "./types";
 
 /** AI 변환본에 같은 영역이 두 번 나오면 하나로 합친다(학점 합, 과목 합집합). 영역 순서는 AREAS 순으로 정렬 */
+const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/**
+ * 영역 학점이 구분별 학점(components) 합과 다르고 가장 큰 구분과 같으면, AI가 합산을 빠뜨린 것으로 보고 합으로 맞춘다.
+ * (2026-12-04: '전공기초 9 + 전공필수 9'를 components에는 적고 required_credits는 9로 둔 사례)
+ */
+export function fixComponentSums(req: Requirements): { requirements: Requirements; warnings: string[] } {
+  const warnings: string[] = [];
+  const areas = req.areas.map((a) => {
+    const comps = a.components ?? [];
+    const sum = comps.reduce((s, c) => s + c.credits, 0);
+    if (comps.length >= 2 && sum > a.required_credits && a.required_credits === Math.max(...comps.map((c) => c.credits))) {
+      warnings.push(`'${a.area}' 학점을 구분별 합(${comps.map((c) => `${c.label} ${c.credits}`).join(" + ")} = ${sum})으로 맞췄습니다. 근거와 비교해 확인해 주세요.`);
+      return { ...a, required_credits: sum };
+    }
+    return a;
+  });
+  return { requirements: { ...req, areas }, warnings };
+}
+
 export function mergeDuplicateAreas(req: Requirements): { requirements: Requirements; warnings: string[] } {
   const warnings: string[] = [];
   const map = new Map<Area, AreaRequirement>();
@@ -57,6 +77,13 @@ export function checkConfirmed(req: Requirements): string[] {
     if (a.required_credits === 0 && a.required_courses.length === 0) errors.push(`'${a.area}'에 필요 학점이나 필수 과목을 넣어 주세요.`);
   }
   if (req.areas.length === 0 && req.total_credits === null) errors.push("요건을 하나 이상 넣어 주세요.");
+  // 전공 이수 방법은 화면에서 학점을 직접 넣을 수 있으므로 다시 검사한다
+  for (const t of req.tracks ?? []) {
+    const okName = typeof t.name === "string" && t.name.trim().length > 0 && t.name.length <= 20;
+    const okCredits = Number.isInteger(t.credits) && t.credits >= 1 && t.credits <= 200;
+    if (!okName || !okCredits || !(AREAS as readonly string[]).includes(t.area)) errors.push("전공 이수 방법의 학점은 1~200 사이 정수로 넣어 주세요.");
+  }
+  if ((req.tracks ?? []).length > 7) errors.push("전공 이수 방법이 너무 많습니다.");
   return [...new Set(errors)];
 }
 
@@ -97,3 +124,50 @@ export function requirementsEdited(ai: Requirements, confirmed: Requirements): b
 }
 
 const dedupe = (xs: string[]) => [...new Set(xs.map((s) => s.trim()).filter(Boolean))];
+
+/** 택일 요건 이름 (학칙 제51조: 심화전공을 하지 않으면 복수전공·부전공 등 중 하나) */
+export const TRACK_NAMES = ["심화전공", "복수전공", "부전공", "연합전공", "연계전공", "교직"] as const;
+
+/**
+ * notes에서 택일 요건 문장(택일 이름을 2개 이상 언급)을 뺀다. 택일 요건이 ③에서 다뤄질 때만 쓴다
+ * (택일을 하나도 못 정리했으면 그 문장이 유일한 단서이므로 남긴다).
+ */
+export function stripTrackNotes(notes: string): string {
+  return notes
+    .split(/(?<=[.。!?])\s+|\n+/)
+    .filter((s) => TRACK_NAMES.filter((t) => s.includes(t)).length < 2)
+    .join(" ")
+    .trim();
+}
+
+/**
+ * 성적표로 정한 택일 요건: 성적표에 다중전공(부전공 등) 표시·과목이 있으면 그것, 없으면 심화전공(학칙 제51조).
+ * 안내 자료의 선택지(tracks)에서 같은 이름을 찾는다. 못 찾으면 name만 돌려준다(학점은 사용자가 입력).
+ */
+export function trackFromTranscript(tracks: { name: string }[], detected: string | null | undefined): { name: string; inList: boolean; reason: "detected" | "default" } {
+  const name = detected || "심화전공";
+  const found = tracks.find((t) => t.name === name || t.name.includes(name) || name.includes(t.name));
+  return { name: found?.name ?? name, inList: !!found, reason: detected ? "detected" : "default" };
+}
+
+/**
+ * 택일 요건의 근거 확인: 근거 문장에 그 학점 숫자가 있어야 하고, 텍스트 자료면 근거 문장이 원문에 있어야 한다.
+ * 확인되지 않은 선택지는 뺀다(AI가 학점을 지어낸 경우 — 2026-12-04 학점 미기재 자료에서 발생).
+ */
+export function verifyTracks(req: Requirements, sourceText?: string): { requirements: Requirements; warnings: string[] } {
+  const squash = (s: string) => s.normalize("NFKC").replace(/\s+/g, "");
+  const src = sourceText ? squash(sourceText) : null;
+  const kept: Track[] = [];
+  const dropped: string[] = [];
+  for (const t of req.tracks ?? []) {
+    const ev = t.evidence ?? "";
+    const hasNumber = new RegExp(`(^|[^0-9])${t.credits}([^0-9]|$)`).test(ev.normalize("NFKC"));
+    // 원문 대조: 근거 문장이 그대로 있거나, 원문에 '이름 … 학점'이 가까이(15자 안) 붙어 있으면 인정
+    const near = src !== null && new RegExp(`${escapeRe(squash(t.name))}.{0,15}?(^|[^0-9])${t.credits}([^0-9]|$)`).test(src);
+    const inSource = src === null || (ev.trim().length > 0 && src.includes(squash(ev))) || near;
+    if (hasNumber && inSource) kept.push(t);
+    else dropped.push(t.name);
+  }
+  const warnings = dropped.length ? [`안내 자료에서 학점 근거를 찾지 못한 전공 이수 방법(${dropped.join(", ")})은 뺐습니다. 학과 안내 원문에서 학점을 확인해 주세요.`] : [];
+  return { requirements: { ...req, tracks: kept }, warnings };
+}

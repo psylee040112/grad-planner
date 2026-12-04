@@ -6,7 +6,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { AREAS, type Area } from "@/lib/constants";
-import type { Component, Requirements } from "@/lib/types";
+import { stripTrackNotes, trackFromTranscript } from "@/lib/requirements";
+import type { Component, Requirements, Track } from "@/lib/types";
 
 interface AreaDraft {
   key: number;
@@ -18,6 +19,8 @@ interface AreaDraft {
 }
 
 const SELECT = "h-9 w-full rounded-md border border-input bg-transparent px-2 text-sm";
+/** 성적표의 다중전공 학점을 사용자가 직접 넣는 선택지 */
+const CUSTOM = "__custom__";
 let nextKey = 1;
 
 function toDraft(r: Requirements) {
@@ -86,9 +89,17 @@ export function RequirementsStep({
   const [minGpa, setMinGpa] = useState(draft.minGpa);
   const [areas, setAreas] = useState<AreaDraft[]>(draft.areas);
   const [error, setError] = useState<string | null>(null);
-  const tracks = ai.tracks ?? [];
-  const autoTrack = detectedTrack ? (tracks.find((t) => t.name === detectedTrack || t.name.includes(detectedTrack))?.name ?? "") : "";
+  // 뒤로 갔다 오면 직접 넣은 택일(학점 입력)도 선택지로 남도록 확정본의 목록을 쓴다
+  const tracks = (initial ?? ai).tracks ?? [];
+  // 성적표 기준으로 정한다: 다중전공 과목이 있으면 그것, 없으면 심화전공(학칙 제51조)
+  const auto = trackFromTranscript(tracks, detectedTrack);
+  // 성적표에 다중전공이 있는데 안내 자료에 그 학점이 없으면 → 학점만 입력받는다
+  const needCredits = !!detectedTrack && !auto.inList;
+  const autoTrack = auto.inList ? auto.name : needCredits ? CUSTOM : "";
   const [track, setTrack] = useState<string>(initial ? (initial.selected_track ?? "") : autoTrack);
+  const [customCredits, setCustomCredits] = useState("");
+  // 택일을 ③에서 다루면(선택지가 있거나 성적표로 정해지면) 노란 상자에서 택일 문장은 뺀다
+  const shownNotes = tracks.length > 0 || detectedTrack ? stripTrackNotes(ai.notes) : ai.notes;
   const unused = AREAS.filter((a) => !areas.some((x) => x.area === a));
 
   const update = (key: number, patch: Partial<AreaDraft>) => {
@@ -100,7 +111,18 @@ export function RequirementsStep({
     const r = fromDraft(total, minGpa, areas, ai);
     if (typeof r === "string") return setError(r);
     if (r.areas.length === 0 && r.total_credits === null) return setError("요건을 하나 이상 넣어 주세요.");
-    onConfirm({ ...r, selected_track: track || null }, track || null);
+    let list: Track[] = tracks;
+    let chosen = track;
+    if (track === CUSTOM) {
+      const c = customCredits.trim();
+      if (!c) chosen = ""; // 학점을 모르면 넣지 않는다
+      else if (!/^\d+$/.test(c) || Number(c) < 1 || Number(c) > 200) return setError(`${detectedTrack} 필요 학점을 1~200 사이 정수로 넣어 주세요.`);
+      else {
+        list = [...tracks.filter((t) => t.name !== detectedTrack), { name: detectedTrack!, credits: Number(c), area: detectedTrack === "심화전공" ? "전공선택" : "다중전공", evidence: "사용자가 직접 입력한 학점" }];
+        chosen = detectedTrack!;
+      }
+    }
+    onConfirm({ ...r, tracks: list, selected_track: chosen || null }, chosen || null);
   }
 
   return (
@@ -113,9 +135,9 @@ export function RequirementsStep({
         </p>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
-        {(ai.notes || warnings.length > 0) && (
+        {(shownNotes || warnings.length > 0) && (
           <div className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-100">
-            {ai.notes && <p>이 형식에 담기지 않은 조건: {ai.notes}</p>}
+            {shownNotes && <p>이 형식에 담기지 않은 조건: {shownNotes}</p>}
             {warnings.map((w) => (
               <p key={w}>⚠️ {w}</p>
             ))}
@@ -179,21 +201,44 @@ export function RequirementsStep({
           </Button>
         )}
 
-        {tracks.length > 0 && (
+        {(tracks.length > 0 || needCredits) && (
           <fieldset className="flex flex-col gap-2 rounded-md border border-sky-300 bg-sky-50/50 p-3 dark:border-sky-800 dark:bg-sky-950/30">
-            <legend className="px-1 text-sm font-medium">전공 이수 방법 (하나 선택)</legend>
+            <legend className="px-1 text-sm font-medium">전공 이수 방법</legend>
             <p className="text-xs text-muted-foreground">
-              안내 자료에 &ldquo;이 중 하나를 이수&rdquo;로 적힌 요건입니다. 본인이 하는 것을 고르면 그 학점이 진단에 더해집니다.
+              심화전공·복수전공·부전공·교직처럼 &ldquo;이 중 하나를 이수&rdquo;하는 요건입니다. 성적표의 이수 구분으로 정했고, 고른 것의 학점이 진단에 더해집니다.
             </p>
-            {autoTrack && (
+            {!initial && auto.inList && (
               <p className="text-xs font-medium text-sky-800 dark:text-sky-200">
-                성적표에 &lsquo;{detectedTrack}&rsquo;로 표시되어 있어 미리 골랐습니다. 다르면 바꿔 주세요.
+                {auto.reason === "detected"
+                  ? `성적표에 '${detectedTrack}' 과목이 있어 ${auto.name}으로 정했습니다.`
+                  : `성적표에 부전공·복수전공·교직 과목이 없어 ${auto.name}으로 정했습니다(학칙 제51조).`}{" "}
+                다르면 바꿔 주세요.
               </p>
             )}
-            {detectedTrack && !autoTrack && (
-              <p className="text-xs text-amber-700 dark:text-amber-300">
-                성적표에는 &lsquo;{detectedTrack}&rsquo;로 표시되어 있지만 안내 자료의 선택지에서 찾지 못했습니다. 직접 골라 주세요.
-              </p>
+            {needCredits && (
+              <div className="flex flex-col gap-1.5">
+                <p className="text-xs font-medium text-sky-800 dark:text-sky-200">
+                  성적표에 &lsquo;{detectedTrack}&rsquo; 과목이 있습니다. 안내 자료에서 {detectedTrack} 필요 학점을 찾지 못했으니 학점을 넣어 주세요. 비워 두면 진단에
+                  넣지 않습니다.
+                </p>
+                <label className="flex items-center gap-2 text-sm">
+                  <input type="radio" name="track" value={CUSTOM} checked={track === CUSTOM} onChange={() => setTrack(CUSTOM)} />
+                  {detectedTrack}
+                  <Input
+                    aria-label={`${detectedTrack} 필요 학점`}
+                    inputMode="numeric"
+                    className="h-8 w-20"
+                    placeholder="학점"
+                    value={customCredits}
+                    onChange={(e) => {
+                      setCustomCredits(e.target.value);
+                      setTrack(CUSTOM);
+                      setError(null);
+                    }}
+                  />
+                  <span className="text-xs text-muted-foreground">학점 · {detectedTrack === "심화전공" ? "전공선택에 더함" : "다중전공 영역으로 따로 진단"}</span>
+                </label>
+              </div>
             )}
             <div className="flex flex-wrap gap-x-4 gap-y-2">
               {[...tracks.map((t) => ({ v: t.name, label: `${t.name} ${t.credits}학점`, sub: t.area === "다중전공" ? "다중전공 영역으로 따로 진단" : `${t.area}에 더함` })), { v: "", label: "선택 안 함", sub: "진단에 넣지 않음" }].map((o) => (

@@ -2,6 +2,7 @@
 
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { stripTrackNotes } from "@/lib/requirements";
 import type { Diagnosis } from "@/lib/types";
 
 /** 총 부족 학점을 영역별로 나눠 "총 n학점 = 전공선택 a + 영역 무관 b"처럼 보여 준다 */
@@ -11,7 +12,9 @@ function breakdown(d: Diagnosis, track?: string | null) {
   return parts;
 }
 
-export function DiagnosisView({ d, notes, track }: { d: Diagnosis; notes?: string; track?: string | null }) {
+export function DiagnosisView({ d, notes: rawNotes, track }: { d: Diagnosis; notes?: string; track?: string | null }) {
+  // 전공 이수 방법(택일)을 반영했으면 그 택일 문장은 '반영되지 않은 조건'이 아니다
+  const notes = track && rawNotes ? stripTrackNotes(rawNotes) : rawNotes;
   const parts = breakdown(d, track);
   const areaSum = d.areas.reduce((s, a) => s + a.shortfall, 0);
   const missing = d.areas.flatMap((a) => a.missing_courses.map((c) => ({ area: a.area, course: c })));
